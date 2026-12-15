@@ -2,48 +2,49 @@
  "rolePos": {
   "ice": 0.728,
   "juice": 0.407,
-  "syrup": 0.448,
-  "acid": 0.42,
+  "syrup": 0.455,
+  "acid": 0.43,
   "fizz": 0.889,
-  "fruit": 0.267,
+  "fruit": 0.262,
   "herb": 0.381,
-  "solid": 0.32,
-  "water": 0.362,
-  "tea": 0.233,
-  "spice": 0.445,
+  "solid": 0.318,
+  "water": 0.355,
+  "tea": 0.22,
+  "spice": 0.441,
   "garnish": 0.401,
-  "creamy": 0.486,
-  "scoop": 0.667,
-  "coffee": 0.484,
-  "powder": 0.422,
+  "creamy": 0.496,
+  "topping": 1,
+  "scoop": 0.653,
+  "coffee": 0.505,
+  "powder": 0.396,
   "hot": {
    "coffee": 0.486,
    "solid": 0.338,
-   "syrup": 0.729,
-   "creamy": 0.655,
-   "powder": 0.47,
-   "tea": 0.354,
-   "water": 0.297,
+   "syrup": 0.748,
+   "creamy": 0.636,
+   "powder": 0.458,
+   "tea": 0.321,
+   "water": 0.299,
    "fruit": 0.42,
-   "spice": 0.402,
+   "spice": 0.391,
    "acid": 0.612
   },
   "cold": {
    "ice": 0.728,
    "juice": 0.406,
-   "syrup": 0.392,
-   "acid": 0.413,
+   "syrup": 0.395,
+   "acid": 0.423,
    "fizz": 0.889,
-   "fruit": 0.22,
+   "fruit": 0.215,
    "herb": 0.355,
-   "solid": 0.316,
-   "water": 0.381,
-   "tea": 0.159,
+   "solid": 0.313,
+   "water": 0.373,
+   "tea": 0.164,
    "spice": 0.468,
-   "creamy": 0.443,
-   "scoop": 0.667,
-   "coffee": 0.483,
-   "powder": 0.405
+   "creamy": 0.459,
+   "scoop": 0.653,
+   "coffee": 0.513,
+   "powder": 0.372
   }
  },
  "ingPos": {
@@ -52,28 +53,28 @@
    "n": 18
   },
   "lemon_juice": {
-   "pos": 0.459,
-   "n": 83
+   "pos": 0.465,
+   "n": 88
   },
   "soda_water": {
    "pos": 0.892,
    "n": 128
   },
   "simple_syrup": {
-   "pos": 0.42,
-   "n": 177
+   "pos": 0.427,
+   "n": 187
   },
   "lime_juice": {
-   "pos": 0.447,
-   "n": 55
+   "pos": 0.461,
+   "n": 57
   },
   "grapefruit_juice": {
    "pos": 0.36,
    "n": 8
   },
   "honey": {
-   "pos": 0.536,
-   "n": 79
+   "pos": 0.544,
+   "n": 88
   },
   "tonic": {
    "pos": 0.9,
@@ -84,24 +85,28 @@
    "n": 8
   },
   "rose_syrup": {
-   "pos": 0.531,
-   "n": 17
+   "pos": 0.52,
+   "n": 18
   },
   "water": {
-   "pos": 0.362,
-   "n": 209
+   "pos": 0.355,
+   "n": 226
   },
   "apple_juice": {
    "pos": 0.467,
    "n": 12
+  },
+  "hibiscus_tea": {
+   "pos": 0.083,
+   "n": 10
   },
   "mint": {
    "pos": 0.379,
    "n": 34
   },
   "green_tea": {
-   "pos": 0.242,
-   "n": 15
+   "pos": 0.253,
+   "n": 17
   },
   "black_salt": {
    "pos": 0.564,
@@ -120,8 +125,8 @@
    "n": 24
   },
   "black_tea": {
-   "pos": 0.381,
-   "n": 27
+   "pos": 0.37,
+   "n": 31
   },
   "lime": {
    "pos": 0.249,
@@ -135,13 +140,21 @@
    "pos": 0.289,
    "n": 14
   },
+  "coconut_milk": {
+   "pos": 0.405,
+   "n": 8
+  },
   "banana": {
    "pos": 0.353,
    "n": 19
   },
   "milk": {
-   "pos": 0.555,
-   "n": 150
+   "pos": 0.558,
+   "n": 172
+  },
+  "chocolate_syrup": {
+   "pos": 0.417,
+   "n": 9
   },
   "nuts": {
    "pos": 0.333,
@@ -156,52 +169,64 @@
    "n": 39
   },
   "ice_cream": {
-   "pos": 0.667,
-   "n": 47
+   "pos": 0.653,
+   "n": 48
   },
   "espresso": {
-   "pos": 0.473,
-   "n": 22
+   "pos": 0.52,
+   "n": 29
+  },
+  "cocoa": {
+   "pos": 0.515,
+   "n": 8
   },
   "cinnamon": {
    "pos": 0.437,
    "n": 9
   },
   "vanilla_syrup": {
-   "pos": 0.663,
-   "n": 12
+   "pos": 0.628,
+   "n": 14
   },
   "condensed_milk": {
-   "pos": 0.516,
-   "n": 16
+   "pos": 0.486,
+   "n": 17
   },
-  "rice": {
-   "pos": 0.271,
+  "caramel_syrup": {
+   "pos": 0.292,
    "n": 8
   },
+  "rice": {
+   "pos": 0.241,
+   "n": 9
+  },
   "maple_syrup": {
-   "pos": 0.618,
-   "n": 12
+   "pos": 0.628,
+   "n": 15
   },
   "brown_sugar_syrup": {
    "pos": 0.394,
    "n": 11
   },
   "matcha": {
-   "pos": 0.402,
-   "n": 21
+   "pos": 0.374,
+   "n": 26
   },
   "ginger": {
    "pos": 0.375,
    "n": 21
   },
   "cumin": {
-   "pos": 0.493,
-   "n": 9
+   "pos": 0.443,
+   "n": 10
   },
   "black_pepper": {
    "pos": 0.456,
    "n": 10
+  },
+  "hojicha": {
+   "pos": 0.282,
+   "n": 18
   },
   "herbal_leaf": {
    "pos": 0.057,
@@ -222,18 +247,14 @@
   "yuzu_cheong": {
    "pos": 0.183,
    "n": 10
-  },
-  "hojicha": {
-   "pos": 0.348,
-   "n": 11
   }
  },
  "stats": {
-  "drinks_with_order_signal": 497,
-  "of": 629,
-  "pairwise_accuracy_physics_only": 0.687,
-  "pairwise_accuracy_physics_plus_learned": 0.703,
-  "pairs_evaluated": 2649,
+  "drinks_with_order_signal": 536,
+  "of": 677,
+  "pairwise_accuracy_physics_only": 0.681,
+  "pairwise_accuracy_physics_plus_learned": 0.7,
+  "pairs_evaluated": 2838,
   "cv": "5-fold, learned order trained on 4 folds and scored on the 5th"
  }
 }
