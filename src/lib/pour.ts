@@ -60,9 +60,9 @@ function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0
 
 // canvas layout: the glass keeps its 240x340 design space. A camera frames each step, so a short cup or a pan is
 // drawn larger and a tall glass smaller, and every drink fills the same compact stage without an empty band on top.
-export const CANVAS_W = 360, CANVAS_H = 280;
-const VESSEL_LIFT = 24, VESSEL_SCALE = 0.8; // height of a pouring spout above the rim, and the size of the vessel
-const HEAD = 66, FLOOR = 321, MAX_ZOOM = 1.45; // room kept above a rim for whatever is pouring; bottom edge of the scene
+export const CANVAS_W = 360, CANVAS_H = 212;
+const VESSEL_LIFT = 18, VESSEL_SCALE = 0.7; // height of a pouring spout above the rim, and the size of the vessel
+const HEAD = 58, FLOOR = 321, MAX_ZOOM = 1.45; // room kept above a rim for whatever is pouring; bottom edge of the scene
 type Cam = { s: number; cx: number };
 const frameFor = (rim: number, cx: number): Cam => ({ s: Math.min(MAX_ZOOM, CANVAS_H / (FLOOR - rim + HEAD)), cx });
 const mixCam = (a: Cam, b: Cam, q: number): Cam => ({ s: lerp(a.s, b.s, q), cx: lerp(a.cx, b.cx, q) });
@@ -476,7 +476,7 @@ export class PourPlayer {
   private cameraAt(t: number): Cam {
     if (!this.steps.length) return this.stepCam(0);
     const j = Math.max(0, this.stepIndexAt(t)), st = this.steps[j], el = t - this.starts[j], cam = this.stepCam(j);
-    if (st.kind === 'shake' && this.ctrs.shaker) return mixCam(frameFor(this.ctrs.shaker.shape.rim - 12, 120), this.stepCam(j + 1 < this.steps.length ? j + 1 : -1), easeIO(clamp((el / st.dur - 0.7) / 0.3)));
+    if (st.kind === 'shake' && this.ctrs.shaker) return mixCam(frameFor(this.ctrs.shaker.shape.rim - 26, 120), this.stepCam(j + 1 < this.steps.length ? j + 1 : -1), easeIO(clamp((el / st.dur - 0.7) / 0.3)));
     if (!j) return cam;
     const prev = this.steps[j - 1].kind === 'shake' && this.ctrs.shaker ? cam : this.stepCam(j - 1);
     return mixCam(prev, cam, easeIO(clamp(el / (st.dur * (st.kind === 'prep' && (st as KStep).kit.act === 'serve' ? 0.7 : 0.2)))));
