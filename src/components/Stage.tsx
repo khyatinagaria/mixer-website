@@ -64,16 +64,22 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
         <PourGlass seq={seq} art={finalArt(d.id)} finalColor={tint} replayKey={d.id + swapped.join()} glass={d.glass} temp={d.temp} carbonated={d.carbonated} garnish={d.garnish} ingredientIds={now.ingredients.map(i => i.id)} />
       </div>
       <div className="stage-body">
-        {PHOTO_SET.has(d.id) && <figure className="real-look"><img src={photo} alt={`Photo of ${d.name}`} /><figcaption>{t('How your drink will look')}</figcaption></figure>}
-        <p className="kicker">{t(d.section_label)}{regions.map(r => ' · ' + (lang === 'hi' ? r.hi : r.en)).join('')}</p>
-        <h2 className="drink-name">{name}</h2>
-        {name !== d.name && <p className="muted">{d.name}</p>}
-        <div className="quick">
-          <button className={'btn small' + (fav ? '' : ' ghost')} aria-pressed={fav} onClick={toggleFav}>{fav ? '♥ ' + t('Saved') : '♡ ' + t('Save')}</button>
-          <button className="btn small ghost" onClick={() => setDialog('share')}>↗ {t('Share')}</button>
-          <button className="btn small ghost" onClick={() => setDialog('spec')}>🖨 {t('Spec card')}</button>
+        <div className="drink-head">
+          <div className="head-title">
+            <p className="kicker">{t(d.section_label)}{regions.map(r => ' · ' + (lang === 'hi' ? r.hi : r.en)).join('')}</p>
+            <h2 className="drink-name">{name}</h2>
+            {name !== d.name && <p className="muted">{d.name}</p>}
+          </div>
+          {PHOTO_SET.has(d.id) && <figure className="real-look"><img src={photo} alt={`Photo of ${d.name}`} /></figure>}
+          <div className="head-rest">
+            <div className="quick">
+              <button className={'btn small' + (fav ? '' : ' ghost')} aria-pressed={fav} onClick={toggleFav}>{fav ? '♥ ' + t('Saved') : '♡ ' + t('Save')}</button>
+              <button className="btn small ghost" onClick={() => setDialog('share')}>↗ {t('Share')}</button>
+              <button className="btn small ghost" onClick={() => setDialog('spec')}>🖨 {t('Spec card')}</button>
+            </div>
+            <div className="badges">{badges.map(b => <span key={b} className="badge">{t(b)}</span>)}<span className="badge sugar">~{Math.round(now.sugar)} g sugar</span></div>
+          </div>
         </div>
-        <div className="badges">{badges.map(b => <span key={b} className="badge">{t(b)}</span>)}<span className="badge sugar">~{Math.round(now.sugar)} g sugar</span></div>
         {d.warnings.includes('acid_dairy') && <div className="warn" role="alert"><b>Heads up:</b> Acid and milk can curdle. <span>Add the acid last and stir gently, or use oat milk.</span></div>}
         <div className="two">
           <div><h3>{t('Ingredients')}</h3>

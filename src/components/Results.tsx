@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Lab, Drink } from '../lib/data';
 import { regionsOf } from '../lib/desi';
 import { label, isIndian } from '../lib/helpers';
@@ -8,6 +8,11 @@ import DrinkPic from './DrinkPic';
 import artColors from '../lib/artColors.json';
 
 const liq = artColors as Record<string, (string | number)[]>;
+
+/** Section pictures along the top: order, short name and the drink shown for each. */
+const RAIL = ['indian', 'tea', 'hot_coffee', 'iced_coffee', 'lemonade', 'classic_mocktail', 'spritz', 'smoothie', 'garden', 'wellness', 'dessert', 'japanese', 'korean'];
+const RAIL_NAME: Record<string, string> = { all: 'All', indian: 'Desi', tea: 'Chai & tea', hot_coffee: 'Hot coffee', iced_coffee: 'Iced coffee', lemonade: 'Lemonade', classic_mocktail: 'Mocktails', spritz: 'Spritz', smoothie: 'Shakes', garden: 'Coolers', wellness: 'Wellness', dessert: 'Dessert', japanese: 'Japanese', korean: 'Korean' };
+const RAIL_PIC: Record<string, string> = { all: 'pomegranate_rose_spritz', indian: 'mango_cardamom_lassi', tea: 'masala_chai', hot_coffee: 'mocha_latte', iced_coffee: 'cold_brew', lemonade: 'classic_lemonade', classic_mocktail: 'virgin_mojito', spritz: 'grapefruit_rosemary_spritz', smoothie: 'strawberry_milkshake', garden: 'basil_watermelon_smash', wellness: 'golden_milk_haldi_doodh', dessert: 'classic_hot_chocolate', japanese: 'iced_matcha_latte', korean: 'omija_cha_five_flavor_tea' };
 
 export type Mode = 'browse' | 'now' | 'away' | 'uses' | 'closest';
 export type Row = { drink: Drink; hit: number; match?: Match; /** taste match 0..1 when a slider is set */ taste?: number };
@@ -23,14 +28,14 @@ export function Card({ r, mode, total, active, lab, a }: CardProps) {
   return (
     <article className={'card' + (active ? ' active' : '')}>
       <button className="card-btn" onClick={() => a.open(d.id)} aria-label={`Open recipe for ${d.name}`}>
-        <span className="card-band" style={{ background: liq[d.id] ? `linear-gradient(135deg, ${liq[d.id][0]}, ${liq[d.id][2]})` : `linear-gradient(135deg, ${d.color_hex}, ${d.layers[0]?.color_hex || d.color_hex})` }}><span className="card-temp">{tempIcon}</span></span>
-        <DrinkPic id={d.id} className="card-pic" />
+        <span className="card-band" style={{ background: liq[d.id] ? `linear-gradient(135deg, ${liq[d.id][0]}, ${liq[d.id][2]})` : `linear-gradient(135deg, ${d.color_hex}, ${d.layers[0]?.color_hex || d.color_hex})` }}><DrinkPic id={d.id} className="card-pic" /><span className="card-temp">{tempIcon}</span></span>
         <span className="card-body">
           <span className="card-title">{name}</span>
           <span className="card-meta">{name !== d.name ? d.name : t(d.section_label)}{region ? ' · ' + (lang === 'hi' ? region.hi : region.en) : isIndian(d) && d.section !== 'indian' ? ' · desi' : ''}</span>
           <span className="tags">{r.taste != null && <i className="count-tag">{Math.round(r.taste * 100)}% {t('match')}</i>}
             {(mode === 'uses' || mode === 'closest') && <i className="count-tag">{d.ingredients.length} ingredient{d.ingredients.length === 1 ? '' : 's'}</i>}{mode === 'closest' && <i className="count-tag warn">has {r.hit} of your {total}</i>}
-            {d.mood.slice(0, 2).map(x => <i key={x}>{t(label(x))}</i>)}{d.fx.sugarFree ? <i>{t('Sugar-free')}</i> : d.diet.low_sugar && <i>{t('Low sugar')}</i>}{d.fx.caffeine === 'yes' && <i>{t('Caffeine')}</i>}</span>
+          </span>
+          <span className="card-facts">{[...d.mood.slice(0, 1).map(label), d.fx.sugarFree ? 'Sugar-free' : d.diet.low_sugar && 'Low sugar', d.fx.caffeine === 'yes' && 'Caffeine'].filter(Boolean).map(x => t(x as string)).join(' · ')}</span>
           {m && mode !== 'closest' && m.subs.length > 0 && <span className="card-note">{m.subs.slice(0, 2).map(s => `${nm(s.use)} → ${nm(s.needs)}`).join(', ')}</span>}
           {m && mode === 'now' && m.optional.length > 0 && <span className="card-note">{t('Nicer with')} {m.optional.slice(0, 3).map(nm).join(', ').toLowerCase()}</span>}
           {m && mode === 'now' && m.broad && <span className="card-note">{t('Check the recipe for the exact herb or fruit')}</span>}
@@ -45,12 +50,11 @@ export function Card({ r, mode, total, active, lab, a }: CardProps) {
 type Tab = { mode: Mode; label: string; count: number };
 type Props = {
   lab: Lab; rows: Row[]; mode: Mode; tabs: Tab[]; setMode: (m: Mode) => void; pantry: string[]; activeId?: string; a: CardActions; ranked: boolean;
-  unlock: { id: string; count: number }[]; addToPantry: (id: string) => void;
+  unlock: { id: string; count: number }[]; addToPantry: (id: string) => void; /** quick filters, shown under the section pictures on phones */ bar?: ReactNode; section: string; setSection: (s: string) => void;
 };
 
-export default function Results({ lab, rows, mode, tabs, setMode, pantry, activeId, a, ranked, unlock, addToPantry }: Props) {
+export default function Results({ lab, rows, mode, tabs, setMode, pantry, activeId, a, ranked, unlock, addToPantry, bar, section, setSection }: Props) {
   const { t, ing } = useLang();
-  const [section, setSection] = useState('all');
   const [limit, setLimit] = useState(24);
   useEffect(() => { setLimit(24); }, [mode, section]);
   const shown = useMemo(() => (section === 'all' ? rows : rows.filter(r => r.drink.section === section)), [rows, section]);
@@ -67,10 +71,12 @@ export default function Results({ lab, rows, mode, tabs, setMode, pantry, active
   };
   return (
     <section className="results" aria-label="Drink suggestions">
-      <div className="sections" role="group" aria-label="Browse by section">
-        <button className={'pill' + (section === 'all' ? ' on' : '')} onClick={() => setSection('all')}>{t('All sections')}</button>
-        {Object.entries(lab.tax.sections).map(([k, v]) => <button key={k} className={'pill' + (section === k ? ' on' : '')} onClick={() => setSection(k)}>{t(v)}</button>)}
+      <div className="rail" role="group" aria-label="Browse by section">
+        {[['all', 'All sections'], ...RAIL.filter(k => lab.tax.sections[k]).map(k => [k, lab.tax.sections[k]])].map(([k, full]) => (
+          <button key={k} className={section === k ? 'on' : ''} aria-pressed={section === k} aria-label={t(full)} onClick={() => setSection(k)}><DrinkPic id={RAIL_PIC[k]} />{t(RAIL_NAME[k])}</button>
+        ))}
       </div>
+      {bar}
       {tabs.length > 0
         ? <div className="match-tabs" role="tablist" aria-label="What you can make">{tabs.map(x => <button key={x.mode} role="tab" aria-selected={mode === x.mode} className={mode === x.mode ? 'on' : ''} onClick={() => setMode(x.mode)}>{t(x.label)} <span className="count">{x.count}</span></button>)}</div>
         : <h2 className="tier">{t(ranked ? 'Best taste match' : 'For your vibe')} <span className="count">{shown.length}</span></h2>}

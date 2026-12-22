@@ -18,6 +18,8 @@ npm run build    # type-check + production build into dist/
 - `src/lib/pour.ts` is the animator. It plays the sequencer's step list on a canvas: a vessel slides in, tilts, the stream arcs into the glass, the surface ripples, ice drops with a splash and bob, floats slide off a spoon, fizz foams, stir swirls and blends colour, muddle, shake, blend, whisk, scoop, dust, garnish, steam. Most of the frame is a pure function of time, so replay, pause and scrubbing are exact. Respects `prefers-reduced-motion`.
 - `src/components/PourGlass.tsx` wraps the player with a caption, play/pause, speed and a scrubber with step ticks. The live pantry glass uses the same player at 2.4x.
 - `src/components/Stage.tsx` is the live glass and the Pour Guide (ml or cups and spoons, generated pour order, recipe method, flavor radar, swaps, PNG share card). Deep link to a drink with `#drink=<id>`.
+- `src/components/Section.tsx` is the foldable heading used for every ingredient group (`Pantry.tsx`) and filter (`Filters.tsx`). A closed section shows what is picked inside it.
+- `src/components/Sheet.tsx` holds the pantry and filters: a sticky sidebar from 900 px up, and a panel that slides up from the bottom on phones, opened from the quick filter bar.
 
 ### Finding a drink
 
