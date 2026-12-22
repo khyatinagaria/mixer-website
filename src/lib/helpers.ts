@@ -88,16 +88,6 @@ export function shapeFor(glass: string): GlassShape {
 export const isIndian = (d: Drink) => d.section === 'indian' || /ministryofcurry|harighotra/.test(d.source) ||
   /\b(chai|lassi|masala|shikanji|nimbu|jaljeera|sharbat|thandai|kadha|haldi|badam|kesar|falooda|filter (coffee|kaapi)|chaas|kokum|aam panna|jeera|kahwa|sulaimani|chukku kappi)\b/i.test(d.name);
 
-export function subNotesFor(d: Drink, pantry: Set<string>, ingById: Record<string, Ingredient>) {
-  const out: { needs: string; use: string; note: string }[] = [];
-  for (const id of d.core_ingredients) {
-    if (pantry.has(id) || id === 'water') continue;
-    const s = ingById[id].substitutes.find(x => pantry.has(x.id));
-    if (s) out.push({ needs: id, use: s.id, note: s.note });
-  }
-  return out;
-}
-
 /** Picks a build method for a freshly picked set of ingredients so the generated pour shows distinct layers when it should. */
 export function liveBuild(ids: string[], ingById: Record<string, Ingredient>): 'layered' | 'built' | 'blended' {
   const has = (...x: string[]) => ids.some(i => x.includes(i));
