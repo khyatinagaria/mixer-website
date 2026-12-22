@@ -55,7 +55,7 @@ export default function PourGlass({ seq, glass, temp, carbonated, garnish = '', 
       <div className={'pour-frame' + (art && artOk && st.done ? ' final' : '')}>
         <canvas ref={ref} className="glass-canvas" width={CANVAS_W} height={CANVAS_H} role="img"
           aria-label={seq && total ? `Animated glass: ${seq.steps.map(s => s.label).join(', then ')}` : 'Empty glass'} />
-        {art && artOk && <img className="pour-art" src={art} alt="" aria-hidden onError={() => setArtOk(false)} />}
+        {art && artOk && <img className={'pour-art' + (art.endsWith('.svg') ? ' drawn' : '')} src={art} alt="" aria-hidden onError={() => setArtOk(false)} />}
       </div>
       {!empty && total > 0 && (
         <div className="pour-ui">

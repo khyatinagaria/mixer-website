@@ -60,7 +60,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
 
 .stage { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; }
-.glass-wrap { position: relative; background: radial-gradient(ellipse at 50% 30%, var(--bg2), var(--bg) 70%); padding: 14px 0 0; display: grid; place-items: center; }
+.glass-wrap { position: relative; background: radial-gradient(ellipse at 50% 30%, var(--bg2), var(--bg) 70%); padding: 0; display: grid; place-items: center; }
 .stage-body { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 10px; }
 .stage h2 { font: 800 1.35rem var(--serif); }
 .drink-name { font: 800 1.9rem/1.05 var(--serif) !important; text-transform: uppercase; }
@@ -101,10 +101,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---- pour player ---- */
 .pour { width: 100%; display: flex; flex-direction: column; align-items: center; }
-.glass-canvas { width: min(300px, 64vw); height: auto; aspect-ratio: 300 / 430; display: block; }
+.glass-canvas { width: min(360px, 86vw); height: auto; aspect-ratio: 360 / 212; display: block; }
 .pour.live .glass-canvas { width: min(250px, 70vw); }
 .pour-ui { width: 100%; padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-.pour-caption { font: 700 0.95rem/1.25 var(--serif); text-align: center; min-height: 3.75em; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; }
+.pour-caption { font: 700 0.92rem/1.25 var(--serif); text-align: center; min-height: 2.5em; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; text-wrap: balance; }
 .pour-n { font: 800 0.72rem var(--sans); background: var(--ink); color: var(--bg); border-radius: 99px; padding: 2px 9px; letter-spacing: 0.04em; flex: none; }
 .pour-bar { display: flex; align-items: center; gap: 10px; }
 .pour-btn { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 0.95rem; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); }
@@ -163,7 +163,9 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 /* the drink's finished illustration fades in when the pour is done */
 .pour-frame { position: relative; display: grid; place-items: center; }
 .pour-frame .glass-canvas { transition: opacity 0.7s ease; }
-.pour-art { position: absolute; left: 50%; bottom: 0; width: 118%; max-width: none; transform: translateX(-50%) scale(0.96); opacity: 0; pointer-events: none; transition: opacity 0.7s ease, transform 0.7s ease; }
+.pour-art { position: absolute; left: 50%; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%) scale(0.96); opacity: 0; pointer-events: none; transition: opacity 0.7s ease, transform 0.7s ease; }
+/* the drawn finals carry blank margins above and below the glass, the photos do not */
+.pour-art.drawn { height: 122%; bottom: -11%; }
 .pour-frame.final .glass-canvas { opacity: 0; }
 .pour-frame.final .pour-art { opacity: 1; transform: translateX(-50%) scale(1); }
 @media (prefers-reduced-motion: reduce) { .pour-frame .glass-canvas, .pour-art { transition: none; } }
