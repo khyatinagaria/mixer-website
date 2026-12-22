@@ -1,4 +1,6 @@
 import { createEngine } from './engine.js';
+import { addDesiSubstitutes } from './desi';
+import { addFacts, type Facts } from './facts';
 
 export type Ingredient = {
   id: string; name: string; category: 'base' | 'fizz' | 'acid' | 'sweetener' | 'accent';
@@ -14,7 +16,7 @@ export type Drink = {
   layers: { id: string; ml: number; color_hex: string; opacity: number; density: number }[];
   volume_ml: number; carbonated: boolean; warnings: string[]; source: string; verified?: string; verified_note?: string;
   diet: { dairy_free: boolean; caffeine_free: boolean; vegan: boolean; nut_free: boolean; low_sugar: boolean; spicy: boolean; sugar_g_est: number };
-  hand: boolean; sub: string; extras: string[];
+  hand: boolean; sub: string; extras: string[]; /** worked out at load, see facts.ts */ fx: Facts;
 };
 export type Taxonomy = { flavor_axes: string[]; sections: Record<string, string>; seasons: string[]; moods: string[]; vibes: string[] };
 
@@ -27,6 +29,8 @@ export async function loadLab(): Promise<Lab> {
   const [ingredients, drinks, tax, model, order] = await Promise.all(
     ['ingredients', 'drinks', 'taxonomy', 'model', 'order'].map(f => fetch(base + f + '.json').then(r => r.json())),
   );
+  drinks.forEach(addFacts);
+  addDesiSubstitutes(ingredients);
   const engine = createEngine({ ingredients, drinks, model });
   return {
     engine, order, ingredients, drinks, tax,

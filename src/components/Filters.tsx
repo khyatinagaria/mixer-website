@@ -1,30 +1,54 @@
 import type { Taxonomy } from '../lib/data';
+import { REGIONS } from '../lib/desi';
 import { label } from '../lib/helpers';
+import { useLang } from '../lib/i18n';
+import { SCENES } from '../lib/scenes';
 
-export type FilterState = { season: string | null; mood: string | null; vibe: string | null; diet: string[]; indianFirst: boolean; temp?: 'hot' | 'cold' | null };
-type Props = { tax: Taxonomy; f: FilterState; set: (f: FilterState) => void };
-const DIETS = ['low_sugar', 'caffeine_free', 'dairy_free', 'vegan', 'nut_free', 'no_spice'];
+export type FilterState = {
+  season: string | null; mood: string | null; vibe: string | null; diet: string[]; indianFirst: boolean; temp?: 'hot' | 'cold' | null;
+  /** weather mood, see scenes.ts */ scene: string | null; /** degrees outside, or null for any */ outside: number | null; region: string | null; taste: (number | null)[];
+};
+type Props = { tax: Taxonomy; f: FilterState; set: (f: FilterState) => void; reset: () => void };
+const DIETS = ['sugar_free', 'low_sugar', 'caffeine_free', 'dairy_free', 'kid_friendly', 'vegan', 'nut_free', 'no_spice'];
+const DIET_HELP: Record<string, string> = {
+  sugar_free: 'No added sugar and 1 g or less in the glass', low_sugar: '12 g of sugar or less in the glass',
+  caffeine_free: 'No tea, coffee, cola or chocolate', kid_friendly: 'No caffeine, chilli, alcohol-style spirits, medicinal herbs or raw egg, and not very sugary. Check allergies yourself, and no honey under age 1.',
+};
 
-export default function Filters({ tax, f, set }: Props) {
-  const pill = (k: 'season' | 'mood' | 'vibe', v: string) => (
-    <button key={v} className={'pill' + (f[k] === v ? ' on' : '')} aria-pressed={f[k] === v} onClick={() => set({ ...f, [k]: f[k] === v ? null : v })}>{label(v)}</button>
+export default function Filters({ tax, f, set, reset }: Props) {
+  const { t, lang } = useLang();
+  const pill = (k: 'season' | 'mood' | 'vibe' | 'region' | 'scene', v: string, text: string) => (
+    <button key={v} className={'pill' + (f[k] === v ? ' on' : '')} aria-pressed={f[k] === v} onClick={() => set({ ...f, [k]: f[k] === v ? null : v })}>{text}</button>
   );
   return (
-    <section className="panel" aria-label="Season, mood and vibe">
-      <div className="panel-head"><h2>Set the mood</h2></div>
-      <h3>Hot or cold</h3>
-      <div className="pills">{(['hot', 'cold'] as const).map(t => (
-        <button key={t} className={'pill' + (f.temp === t ? ' on' : '')} aria-pressed={f.temp === t} onClick={() => set({ ...f, temp: f.temp === t ? null : t })}>{t === 'hot' ? '♨ Hot' : '❄ Cold'}</button>
+    <section className="panel" aria-label="Weather, mood and diet">
+      <div className="panel-head"><h2>{t('Set the mood')}</h2><button className="link" onClick={reset}>{t('Reset filters')}</button></div>
+      <h3>{t("What's it like outside?")}</h3>
+      <div className="pills">{SCENES.map(s => pill('scene', s.id, `${s.icon} ${t(s.en)}`))}</div>
+      <label className={'slide wide' + (f.outside == null ? ' off' : '')}>
+        <span>{t('Outside temperature')}</span>
+        <input type="range" min={5} max={45} value={f.outside ?? 25} aria-valuetext={f.outside == null ? t('Any') : `${f.outside} °C`} onChange={e => set({ ...f, outside: Number(e.target.value) })} />
+        <b>{f.outside == null ? t('Any') : `${f.outside} °C`}</b>
+        {f.outside != null && <button className="link" onClick={e => { e.preventDefault(); set({ ...f, outside: null }); }} aria-label="Clear outside temperature">✕</button>}
+      </label>
+      <h3>{t('Hot or cold')}</h3>
+      <div className="pills">{(['hot', 'cold'] as const).map(x => (
+        <button key={x} className={'pill' + (f.temp === x ? ' on' : '')} aria-pressed={f.temp === x} onClick={() => set({ ...f, temp: f.temp === x ? null : x })}>{x === 'hot' ? '♨ ' + t('Hot') : '❄ ' + t('Cold')}</button>
       ))}</div>
-      <h3>Season</h3><div className="pills">{tax.seasons.filter(s => s !== 'spring').concat('spring').map(s => pill('season', s))}</div>
-      <h3>Mood</h3><div className="pills">{tax.moods.map(m => pill('mood', m))}</div>
-      <h3>Vibe</h3><div className="pills">{tax.vibes.map(v => pill('vibe', v))}</div>
-      <h3>Dietary</h3>
+      <h3>{t('Mood')}</h3><div className="pills">{tax.moods.map(m => pill('mood', m, t(label(m))))}</div>
+      <h3>{t('Dietary')}</h3>
       <div className="pills">{DIETS.map(d => (
-        <button key={d} className={'pill diet' + (f.diet.includes(d) ? ' on' : '')} aria-pressed={f.diet.includes(d)}
-          onClick={() => set({ ...f, diet: f.diet.includes(d) ? f.diet.filter(x => x !== d) : [...f.diet, d] })}>{label(d)}</button>
+        <button key={d} className={'pill diet' + (f.diet.includes(d) ? ' on' : '')} aria-pressed={f.diet.includes(d)} title={DIET_HELP[d]}
+          onClick={() => set({ ...f, diet: f.diet.includes(d) ? f.diet.filter(x => x !== d) : [...f.diet, d] })}>{t(label(d))}</button>
       ))}</div>
-      <label className="toggle"><input type="checkbox" checked={f.indianFirst} onChange={e => set({ ...f, indianFirst: e.target.checked })} /> Show desi favourites first</label>
+      {f.diet.filter(d => DIET_HELP[d]).map(d => <p key={d} className="muted tiny help"><b>{t(label(d))}:</b> {DIET_HELP[d]}</p>)}
+      <h3>{t('From which region?')}</h3>
+      <div className="pills">{REGIONS.map(r => pill('region', r.id, lang === 'hi' ? r.hi : r.en))}</div>
+      <label className="toggle"><input type="checkbox" checked={f.indianFirst} onChange={e => set({ ...f, indianFirst: e.target.checked })} /> {t('Show desi favourites first')}</label>
+      <details className="more-filters"><summary>{t('Season and vibe')}</summary>
+        <h3>{t('Season')}</h3><div className="pills">{tax.seasons.filter(s => s !== 'spring').concat('spring').map(s => pill('season', s, t(label(s))))}</div>
+        <h3>{t('Vibe')}</h3><div className="pills">{tax.vibes.map(v => pill('vibe', v, t(label(v))))}</div>
+      </details>
     </section>
   );
 }

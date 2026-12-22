@@ -1,57 +1,86 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Lab, Drink } from '../lib/data';
+import { regionsOf } from '../lib/desi';
 import { label, isIndian } from '../lib/helpers';
+import { useLang } from '../lib/i18n';
+import type { Match } from '../lib/match';
 import DrinkPic from './DrinkPic';
 import artColors from '../lib/artColors.json';
 
 const liq = artColors as Record<string, (string | number)[]>;
 
-export type Mode = 'browse' | 'exact' | 'closest';
-export type Row = { drink: Drink; hit: number };
-type Props = { lab: Lab; rows: Row[]; mode: Mode; pantry: string[]; open: (id: string) => void; activeId?: string };
+export type Mode = 'browse' | 'now' | 'away' | 'uses' | 'closest';
+export type Row = { drink: Drink; hit: number; match?: Match; /** taste match 0..1 when a slider is set */ taste?: number };
+export type CardActions = { open: (id: string) => void; favs: string[]; toggleFav: (id: string) => void; onList: (id: string) => boolean; addToList: (ids: string[], drinkId: string) => void };
 
-const short = (n: string) => n.replace(/ \(.*\)/, '');
-
-function Card({ r, mode, total, open, active }: { r: Row; mode: Mode; total: number; open: (id: string) => void; active: boolean }) {
-  const d = r.drink, n = d.ingredients.length;
-  const tempIcon = d.temp === 'hot' ? '♨ Hot' : d.temp === 'blended' ? '◍ Blended' : d.temp === 'cold' ? '❄ Chilled' : '❄ Iced';
+type CardProps = { r: Row; mode: Mode; total: number; active: boolean; lab: Lab; a: CardActions };
+export function Card({ r, mode, total, active, lab, a }: CardProps) {
+  const { t, drink, ing, lang } = useLang();
+  const d = r.drink, m = r.match, fav = a.favs.includes(d.id), name = drink(d);
+  const tempIcon = d.temp === 'hot' ? '♨ ' + t('Hot') : d.temp === 'blended' ? '◍ ' + t('Blended') : d.temp === 'cold' ? '❄ ' + t('Chilled') : '❄ ' + t('Iced');
+  const nm = (id: string) => (lab.ingById[id] ? ing(lab.ingById[id]) : id);
+  const region = regionsOf(d.id)[0], need = mode === 'away' && m ? m.missing[0] : null;
   return (
     <article className={'card' + (active ? ' active' : '')}>
-      <button className="card-btn" onClick={() => open(d.id)} aria-label={`Open recipe for ${d.name}`}>
+      <button className="card-btn" onClick={() => a.open(d.id)} aria-label={`Open recipe for ${d.name}`}>
         <span className="card-band" style={{ background: liq[d.id] ? `linear-gradient(135deg, ${liq[d.id][0]}, ${liq[d.id][2]})` : `linear-gradient(135deg, ${d.color_hex}, ${d.layers[0]?.color_hex || d.color_hex})` }}><span className="card-temp">{tempIcon}</span></span>
         <DrinkPic id={d.id} className="card-pic" />
         <span className="card-body">
-          <span className="card-title">{d.name}</span>
-          <span className="card-meta">{d.section_label}{isIndian(d) && d.section !== 'indian' ? ' · desi' : ''}</span>
-          <span className="tags">{mode !== 'browse' && <i className="count-tag">{n} ingredient{n === 1 ? '' : 's'}</i>}{mode === 'closest' && <i className="count-tag warn">has {r.hit} of your {total}</i>}
-            {d.mood.slice(0, 2).map(m => <i key={m}>{label(m)}</i>)}{d.diet.low_sugar && <i>Low sugar</i>}{!d.diet.caffeine_free ? <i>Caffeine</i> : null}</span>
+          <span className="card-title">{name}</span>
+          <span className="card-meta">{name !== d.name ? d.name : t(d.section_label)}{region ? ' · ' + (lang === 'hi' ? region.hi : region.en) : isIndian(d) && d.section !== 'indian' ? ' · desi' : ''}</span>
+          <span className="tags">{r.taste != null && <i className="count-tag">{Math.round(r.taste * 100)}% {t('match')}</i>}
+            {(mode === 'uses' || mode === 'closest') && <i className="count-tag">{d.ingredients.length} ingredient{d.ingredients.length === 1 ? '' : 's'}</i>}{mode === 'closest' && <i className="count-tag warn">has {r.hit} of your {total}</i>}
+            {d.mood.slice(0, 2).map(x => <i key={x}>{t(label(x))}</i>)}{d.fx.sugarFree ? <i>{t('Sugar-free')}</i> : d.diet.low_sugar && <i>{t('Low sugar')}</i>}{d.fx.caffeine === 'yes' && <i>{t('Caffeine')}</i>}</span>
+          {m && mode !== 'closest' && m.subs.length > 0 && <span className="card-note">{m.subs.slice(0, 2).map(s => `${nm(s.use)} → ${nm(s.needs)}`).join(', ')}</span>}
+          {m && mode === 'now' && m.optional.length > 0 && <span className="card-note">{t('Nicer with')} {m.optional.slice(0, 3).map(nm).join(', ').toLowerCase()}</span>}
+          {m && mode === 'now' && m.broad && <span className="card-note">{t('Check the recipe for the exact herb or fruit')}</span>}
         </span>
       </button>
+      <button className={'heart' + (fav ? ' on' : '')} aria-pressed={fav} aria-label={`${fav ? 'Remove' : 'Save'} ${d.name}`} onClick={() => a.toggleFav(d.id)}>{fav ? '♥' : '♡'}</button>
+      {need && <button className="card-missing" disabled={a.onList(need)} onClick={() => a.addToList([need], d.id)}>{t('Just need')} <b>{nm(need)}</b><span>{a.onList(need) ? '✓ ' + t('On your list') : '+ ' + t('Add to list')}</span></button>}
     </article>
   );
 }
 
-export default function Results({ lab, rows, mode, pantry, open, activeId }: Props) {
+type Tab = { mode: Mode; label: string; count: number };
+type Props = {
+  lab: Lab; rows: Row[]; mode: Mode; tabs: Tab[]; setMode: (m: Mode) => void; pantry: string[]; activeId?: string; a: CardActions; ranked: boolean;
+  unlock: { id: string; count: number }[]; addToPantry: (id: string) => void;
+};
+
+export default function Results({ lab, rows, mode, tabs, setMode, pantry, activeId, a, ranked, unlock, addToPantry }: Props) {
+  const { t, ing } = useLang();
   const [section, setSection] = useState('all');
   const [limit, setLimit] = useState(24);
+  useEffect(() => { setLimit(24); }, [mode, section]);
   const shown = useMemo(() => (section === 'all' ? rows : rows.filter(r => r.drink.section === section)), [rows, section]);
-  const names = pantry.map(id => short(lab.ingById[id].name).toLowerCase());
-  const list = names.length <= 2 ? names.join(' + ') : `${names.slice(0, 2).join(' + ')} + ${names.length - 2} more`;
-  const title = mode === 'browse' ? 'For your vibe' : mode === 'exact' ? `Drinks with ${list}` : 'Closest matches';
+  const say: Record<Mode, string> = {
+    browse: ranked ? 'Closest to your sliders first.' : 'Pick what you have at home and we will list what you can make.',
+    now: 'You have everything these need. We assume you have water and ice.',
+    away: 'You are missing exactly one thing for each of these.',
+    uses: 'Every drink here uses all of what you picked. The ones with the fewest ingredients come first.',
+    closest: `No drink uses all ${pantry.length} of your ingredients together. These use the most of them.`,
+  };
+  const none: Record<Mode, string> = {
+    browse: 'No drink fits all of those filters. Try removing one.', now: 'Nothing yet with only these. Look at "One item away", or add a few more things.',
+    away: 'Nothing is one item away. Add a few more things you have.', uses: 'No drink here uses all of them.', closest: 'No drink here uses those ingredients.',
+  };
   return (
     <section className="results" aria-label="Drink suggestions">
-      <div className="sections" role="tablist" aria-label="Browse by section">
-        <button className={'pill' + (section === 'all' ? ' on' : '')} onClick={() => setSection('all')}>All sections</button>
-        {Object.entries(lab.tax.sections).map(([k, v]) => <button key={k} className={'pill' + (section === k ? ' on' : '')} onClick={() => setSection(k)}>{v}</button>)}
+      <div className="sections" role="group" aria-label="Browse by section">
+        <button className={'pill' + (section === 'all' ? ' on' : '')} onClick={() => setSection('all')}>{t('All sections')}</button>
+        {Object.entries(lab.tax.sections).map(([k, v]) => <button key={k} className={'pill' + (section === k ? ' on' : '')} onClick={() => setSection(k)}>{t(v)}</button>)}
       </div>
-      <h2 className="tier">{title} <span className="count">{shown.length}</span></h2>
-      {mode === 'exact' && <p className="muted tiny">Every drink here uses all of what you picked. The ones with the fewest ingredients come first.</p>}
-      {mode === 'closest' && <p className="muted tiny">No drink uses all {pantry.length} of your ingredients together. These use the most of them. Remove one ingredient to see exact matches.</p>}
-      {mode === 'browse' && <p className="muted tiny">Pick what you have on the left and we will list the drinks that use it.</p>}
+      {tabs.length > 0
+        ? <div className="match-tabs" role="tablist" aria-label="What you can make">{tabs.map(x => <button key={x.mode} role="tab" aria-selected={mode === x.mode} className={mode === x.mode ? 'on' : ''} onClick={() => setMode(x.mode)}>{t(x.label)} <span className="count">{x.count}</span></button>)}</div>
+        : <h2 className="tier">{t(ranked ? 'Best taste match' : 'For your vibe')} <span className="count">{shown.length}</span></h2>}
+      <p className="muted tiny">{t(say[mode])}</p>
+      {mode === 'away' && unlock.length > 0 && <div className="unlock"><b>{t('Buy one thing, unlock more')}</b>
+        <div className="chips">{unlock.map(u => <button key={u.id} className="chip hint" onClick={() => addToPantry(u.id)} title="Add to my pantry"><span className="dot" style={{ background: lab.ingById[u.id].color_hex }} />{ing(lab.ingById[u.id])} <small>+{u.count}</small></button>)}</div></div>}
       {shown.length
-        ? <div className="grid">{shown.slice(0, limit).map(r => <Card key={r.drink.id} r={r} mode={mode} total={pantry.length} open={open} active={activeId === r.drink.id} />)}</div>
-        : <p className="muted">{mode === 'browse' ? 'Nothing in this section.' : 'No drinks in this section use those ingredients. Try "All sections".'}</p>}
-      {shown.length > limit && <button className="btn ghost" onClick={() => setLimit(l => l + 24)}>Show 24 more</button>}
+        ? <div className="grid">{shown.slice(0, limit).map(r => <Card key={r.drink.id} r={r} mode={mode} total={pantry.length} active={activeId === r.drink.id} lab={lab} a={a} />)}</div>
+        : <p className="muted empty">{t(none[mode])}{section !== 'all' && ' Or try "All sections".'}</p>}
+      {shown.length > limit && <button className="btn ghost" onClick={() => setLimit(l => l + 24)}>{t('Show 24 more')}</button>}
     </section>
   );
 }
