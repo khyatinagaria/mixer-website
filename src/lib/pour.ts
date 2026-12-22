@@ -95,6 +95,7 @@ export class PourPlayer {
   private ps: P[] = [];
   private rng = mulberry32(7);
   private simT = 0; private t = 0; private idleT = 0;
+  private stopAt = Infinity;
   playing = false; speed = 1; reduced = false; private raf = 0; private last = 0; private acc = 0; private dirty = true;
   private colors = { ink: '#2b1a12', glass: '#fffdf8', quiet: '#7a6450' };
   private garnishSpec: { kind: string; color: string } | null = null;
@@ -225,7 +226,15 @@ export class PourPlayer {
   onState(cb: PlayerOptsCb) { this.onChange = cb; }
   get duration() { return this.total + PAUSE_END; }
   get stepStarts() { return this.starts.map(s => s / this.duration); }
-  play() { if (this.t >= this.duration - 0.02) this.seek(0); this.playing = true; this.last = 0; this.kick(); this.emit(); }
+  /** play one step and stop on its last frame (step-by-step mode) */
+  playStep(i: number) {
+    if (!this.steps[i]) return;
+    const from = this.starts[i], end = from + this.steps[i].dur - 0.002;
+    this.playing = false; this.seek(this.reduced ? end : from + 0.001);
+    if (this.reduced) return;
+    this.stopAt = end; this.playing = true; this.last = 0; this.kick(); this.emit();
+  }
+  play() { this.stopAt = Infinity; if (this.t >= this.duration - 0.02) this.seek(0); this.playing = true; this.last = 0; this.kick(); this.emit(); }
   pause() { this.playing = false; this.emit(); }
   replay() { this.seek(0); this.play(); }
   setSpeed(v: number) { this.speed = v; }
@@ -256,8 +265,9 @@ export class PourPlayer {
     const dt = this.last ? Math.min(0.06, (now - this.last) / 1000) : 0; this.last = now;
     const idleAnim = !this.reduced && (this.hot || this.opts.carbonated || this.cold);
     if (this.playing) {
-      this.t = Math.min(this.duration, this.t + dt * this.speed);
+      this.t = Math.min(this.duration, this.stopAt, this.t + dt * this.speed);
       this.stepSim(this.t);
+      if (this.t >= this.stopAt) { this.playing = false; this.stopAt = Infinity; this.emit(); }
       if (this.t >= this.duration) { this.playing = false; this.emit(); }
       this.dirty = true;
     } else if (idleAnim && this.t >= this.total && this.layersAt(this.total).length) {

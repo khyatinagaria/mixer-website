@@ -1,100 +1,133 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import SearchBox from './components/SearchBox';
 import { loadLab, type Lab, type Drink } from './lib/data';
-import { indianSeason, isIndian, label, passesDiet, subNotesFor } from './lib/helpers';
+import { TASTES, tasteFit } from './lib/facts';
+import { indianSeason, isIndian, label, passesDiet } from './lib/helpers';
+import { LangContext, translate, type Lang } from './lib/i18n';
+import { matchPantry, SAME, unlocks } from './lib/match';
+import { regionsOf } from './lib/desi';
+import { outsideFit, sceneById } from './lib/scenes';
+import { addItems, useStored, type ShopItem } from './lib/store';
 import Pantry from './components/Pantry';
 import Filters, { type FilterState } from './components/Filters';
-import Results, { type Row, type Mode } from './components/Results';
-import Stage, { type View } from './components/Stage';
+import TasteSliders from './components/TasteSliders';
+import Results, { type CardActions, type Row, type Mode } from './components/Results';
+import SavedPage from './components/SavedPage';
+import Stage from './components/Stage';
 
-const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
-const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-
-/** Pantry items that count as each other when matching drinks (the chocolate syrup chip says "/ cocoa"). */
-const SAME: Record<string, string[]> = { chocolate_syrup: ['cocoa'], cocoa: ['chocolate_syrup'] };
-
-function drinkView(d: Drink, lab: Lab, pantry: Set<string>): View {
-  const badges: string[] = [];
-  if (d.diet.vegan) badges.push('Vegan'); else if (d.diet.dairy_free) badges.push('Dairy-free');
-  if (d.diet.caffeine_free) badges.push('Caffeine-free'); if (d.diet.low_sugar) badges.push('Low sugar'); if (d.diet.spicy) badges.push('Spicy');
-  return {
-    key: d.id, kicker: d.section_label, name: d.name, glass: d.glass, build: d.build, temp: d.temp, carbonated: d.carbonated, garnish: d.garnish,
-    ings: d.ingredients, layers: d.layers, color_hex: d.color_hex, steps: d.steps, flavor: d.flavor_vector, sugar: d.diet.sugar_g_est, verified: d.verified || '', verifiedNote: d.verified_note || '', extras: d.extras || [], badges,
-    tags: [...d.season.slice(0, 2), ...d.vibe.slice(0, 3)],
-    warnings: d.warnings.includes('acid_dairy') ? [{ msg: 'Acid and milk can curdle.', fix: 'Add the acid last and stir gently, or use oat milk.' }] : [],
-    subs: subNotesFor(d, pantry, lab.ingById),
-  };
-}
+const freshFilters = (): FilterState => ({ season: indianSeason(), mood: null, vibe: null, diet: [], indianFirst: true, temp: null, scene: null, outside: null, region: null, taste: TASTES.map(() => null) });
+const hashDrink = () => { try { return new URLSearchParams(location.hash.slice(1)).get('drink'); } catch { return null; } };
+const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
 export default function App() {
   const [lab, setLab] = useState<Lab | null>(null);
   const [err, setErr] = useState('');
-  const [pantry, setPantry] = useState<string[]>(() => read('zpl-pantry', []));
-  const [f, setF] = useState<FilterState>(() => read('zpl-filters', { season: indianSeason(), mood: null, vibe: null, diet: [], indianFirst: true }));
-  const [units, setUnits] = useState<'ml' | 'spoons'>(() => read('zpl-units', 'ml'));
-  const [night, setNight] = useState<boolean>(() => read('zpl-night', false));
-  const [openId, setOpenId] = useState<string | null>(() => { try { return new URLSearchParams(location.hash.slice(1)).get('drink'); } catch { return null; } });
+  const [pantry, setPantry] = useStored<string[]>('zpl-pantry', []);
+  const [f, setF] = useStored<FilterState>('zpl-filters', freshFilters(), v => ({ ...freshFilters(), ...v }));
+  const [units, setUnits] = useStored<'ml' | 'spoons'>('zpl-units', 'ml');
+  const [night, setNight] = useStored<boolean>('zpl-night', false);
+  const [lang, setLang] = useStored<Lang>('zpl-lang', 'en');
+  const [favs, setFavs] = useStored<string[]>('zpl-favs', []);
+  const [list, setList] = useStored<ShopItem[]>('zpl-list', []);
+  const [tab, setTab] = useState<Mode | null>(null);
+  const [page, setPage] = useState<'find' | 'saved'>('find');
+  const [openId, setOpenId] = useState<string | null>(hashDrink);
 
   useEffect(() => { loadLab().then(setLab).catch(e => setErr(String(e))); }, []);
   useEffect(() => { try { history.replaceState(null, '', openId ? '#drink=' + openId : location.pathname + location.search); } catch { /* ignore */ } }, [openId]);
-  useEffect(() => { write('zpl-pantry', pantry); }, [pantry]);
-  useEffect(() => { write('zpl-filters', f); }, [f]);
-  useEffect(() => { write('zpl-units', units); }, [units]);
-  useEffect(() => { write('zpl-night', night); document.documentElement.dataset.theme = night ? 'night' : 'day'; }, [night]);
+  useEffect(() => { const h = () => { const id = hashDrink(); if (id) { setOpenId(id); setPage('find'); } }; window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
+  useEffect(() => { document.documentElement.dataset.theme = night ? 'night' : 'day'; }, [night]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
-  const results = useMemo((): { mode: Mode; rows: Row[] } | null => {
+  const ranked = f.taste.some(v => v != null);
+  const results = useMemo(() => {
     if (!lab) return null;
-    const tempOk = (d: Drink) => !f.temp || (f.temp === 'hot' ? d.temp === 'hot' : d.temp !== 'hot');
-    if (!pantry.length) {
-      const out = lab.engine.recommend({ pantry: [], season: f.season, mood: f.mood, vibe: f.vibe, diet: f.diet, limit: 999 });
-      const boost = (r: { drink: Drink; score: number }) => r.score + (f.indianFirst && isIndian(r.drink) ? 0.08 : 0);
-      const rows = [...out.forYou].sort((a: any, b: any) => boost(b) - boost(a)).map((r: any) => ({ drink: r.drink as Drink, hit: 0 })).filter((r: Row) => tempOk(r.drink));
-      return { mode: 'browse', rows };
-    }
-    // Drinks from the database that use every selected ingredient (and possibly more), fewest ingredients first.
-    const tie = (a: Drink, b: Drink) => Number(!!f.season && b.season.includes(f.season)) - Number(!!f.season && a.season.includes(f.season))
-      || (f.indianFirst ? Number(isIndian(b)) - Number(isIndian(a)) : 0) || a.name.localeCompare(b.name);
-    const scored = lab.drinks.filter(d => passesDiet(d, f.diet) && tempOk(d)).map(d => {
-      const ids = new Set(d.ingredients.map(i => i.id));
-      return { drink: d, hit: pantry.filter(p => ids.has(p) || (SAME[p] || []).some(x => ids.has(x))).length };
+    const scene = sceneById(f.scene);
+    const base: { score: number; drink: Drink }[] = lab.engine.recommend({ pantry: [], season: f.season, mood: f.mood, vibe: f.vibe, limit: 9999 }).forYou;
+    const fits = (d: Drink) => passesDiet(d, f.diet)
+      && (!f.temp || (f.temp === 'hot') === (d.temp === 'hot'))
+      && (!scene || scene.fits(d)) && (!f.mood || d.mood.includes(f.mood))
+      && (f.outside == null || !!f.temp || outsideFit(d, f.outside) > 0.2)
+      && (!f.region || regionsOf(d.id).some(r => r.id === f.region));
+    // best first by context, then by taste when a slider is set
+    const pool = base.filter(r => fits(r.drink)).map(({ drink: d, score }) => ({
+      drink: d, taste: ranked ? tasteFit(d, f.taste) : undefined,
+      rank: score + (f.indianFirst && isIndian(d) ? 0.08 : 0) + (scene ? scene.score(d) * 0.6 : 0) + (f.outside != null ? outsideFit(d, f.outside) * 0.4 : 0),
+    })).sort((a, b) => (b.taste ?? 0) - (a.taste ?? 0) || b.rank - a.rank || a.drink.name.localeCompare(b.drink.name));
+    if (!pantry.length) return { browse: pool.map(r => ({ ...r, hit: 0 })) as Row[] };
+
+    const have = new Set(pantry);
+    const rows: Row[] = pool.map(r => {
+      const ids = new Set(r.drink.ingredients.map(i => i.id));
+      return { drink: r.drink, taste: r.taste, hit: pantry.filter(p => ids.has(p) || (SAME[p] || []).some(x => ids.has(x))).length, match: matchPantry(r.drink, have, lab.ingById, f.diet) };
     });
-    const exact = scored.filter(s => s.hit === pantry.length).sort((a, b) => a.drink.ingredients.length - b.drink.ingredients.length || tie(a.drink, b.drink));
-    if (exact.length) return { mode: 'exact', rows: exact };
-    const closest = scored.filter(s => s.hit > 0).sort((a, b) => b.hit - a.hit || a.drink.ingredients.length - b.drink.ingredients.length || tie(a.drink, b.drink)).slice(0, 24);
-    return { mode: 'closest', rows: closest };
-  }, [lab, pantry, f]);
+    // sort() is stable, so equal rows keep the context and taste order from above
+    const by = (key: (r: Row) => number) => (a: Row, b: Row) => (b.taste ?? 0) - (a.taste ?? 0) || key(a) - key(b);
+    const size = (r: Row) => r.drink.ingredients.length;
+    const now = rows.filter(r => !r.match!.missing.length && r.match!.used > 0).sort(by(r => r.match!.optional.length - r.match!.used * 0.5 + r.match!.subs.length * 0.6));
+    const away = rows.filter(r => r.match!.missing.length === 1 && r.match!.used > 0).sort(by(r => r.match!.optional.length - r.match!.used * 0.5 + r.match!.subs.length * 0.6));
+    const uses = rows.filter(r => r.hit === pantry.length).sort(by(size));
+    const closest = uses.length ? [] : rows.filter(r => r.hit > 0).sort(by(r => size(r) - r.hit * 100)).slice(0, 24);
+    return { now, away, uses, closest };
+  }, [lab, pantry, f, ranked]);
 
   const hints = useMemo(() => (lab && pantry.length ? lab.engine.pairsWith(pantry[pantry.length - 1], 8).map((p: any) => p.id) : []), [lab, pantry]);
+  const open = useCallback((id: string) => { setOpenId(id); setPage('find'); toTop(); }, []);
 
+  const t = (en: string) => translate(lang, en);
   if (err) return <main className="center"><p>Could not load the drink data. {err}</p></main>;
   if (!lab || !results) return <main className="center"><div className="loader" aria-label="Loading" /><p>Mixing the data…</p></main>;
 
+  const lists = results as Partial<Record<Mode, Row[]>>;
+  const last: Mode = lists.closest?.length ? 'closest' : 'uses';
+  const tabs = pantry.length ? ([['now', 'Make now'], ['away', 'One item away'], [last, last === 'uses' ? 'Uses all my picks' : 'Closest matches']] as [Mode, string][]).map(([mode, l]) => ({ mode, label: l, count: lists[mode]!.length })) : [];
+  // the tab the person chose, or the first one with something in it
+  const mode: Mode = !pantry.length ? 'browse' : tabs.find(x => x.mode === tab || (tab === 'uses' && x.mode === 'closest') || (tab === 'closest' && x.mode === 'uses'))?.mode || tabs.find(x => x.count)?.mode || 'now';
+  const rows = lists[mode] || [];
+
   const toggle = (id: string) => setPantry(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
-  const view: View | null = openId && lab.drinkById[openId] ? drinkView(lab.drinkById[openId], lab, new Set(pantry)) : null;
+  const drink = openId ? lab.drinkById[openId] : null;
+  const actions: CardActions = {
+    open, favs, toggleFav: id => setFavs(x => (x.includes(id) ? x.filter(y => y !== id) : [id, ...x])),
+    onList: id => list.some(i => i.id === id && !i.got), addToList: (ids, d) => setList(l => addItems(l, ids, d)),
+  };
+  const toBuy = list.filter(i => !i.got).length;
 
   return (
-    <div className="app">
-      <header className="top">
-        <div className="brand"><span className="brand-mark" aria-hidden>◐</span><div><h1>Zero-Proof Mixology Lab</h1><p>Tell us what's in your kitchen. We'll find the drinks.</p></div></div>
-        <SearchBox drinks={lab.drinks} open={id => { setOpenId(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-        <button className="theme" onClick={() => setNight(n => !n)} aria-pressed={night} aria-label="Toggle day and night theme">{night ? '☀ Day' : '☾ Night'}</button>
-      </header>
-      <div className="hero"><span>{label(f.season || 'summer')} in India</span><h2>What's in your fridge?</h2><p>{lab.drinks.length} non-alcoholic drinks from chai and shikanji to cold brew tonics, matched to what you already have.</p></div>
-      <main className={'layout' + (view ? ' with-stage' : '')}>
-        <div className="col-left">
-          <Pantry lab={lab} pantry={pantry} toggle={toggle} suggested={hints} clear={() => { setPantry([]); setOpenId(null); }} />
-          <Filters tax={lab.tax} f={f} set={setF} />
-        </div>
-        {view && <div className="col-stage">
-          <Stage lab={lab} view={view} night={night} units={units} setUnits={setUnits} close={() => setOpenId(null)} />
-        </div>}
-        <div className="col-results">
-          <Results lab={lab} rows={results.rows} mode={results.mode} pantry={pantry} activeId={openId || undefined}
-            open={id => { setOpenId(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-        </div>
-      </main>
-      {pantry.length > 0 && !view && <button className="jump" onClick={() => document.querySelector('.col-results')?.scrollIntoView({ behavior: 'smooth' })}>See {results.rows.length} drink{results.rows.length === 1 ? '' : 's'} ↓</button>}
-      <footer className="foot">Zero-proof means no alcohol. Where a recipe shows "Recipe checked against", it follows that published page, scaled to one glass. Recipes marked "House recipe" are our own.</footer>
-    </div>
+    <LangContext.Provider value={lang}>
+      <div className="app">
+        <header className="top">
+          <button className="brand" onClick={() => { setPage('find'); setOpenId(null); }}><span className="brand-mark" aria-hidden>◐</span><span><strong role="heading" aria-level={1}>Zero-Proof Mixology Lab</strong><small>{t("Tell us what's in your kitchen. We'll find the drinks.")}</small></span></button>
+          <SearchBox drinks={lab.drinks} open={open} />
+          <div className="top-btns">
+            <button className={'theme' + (page === 'saved' ? ' on' : '')} onClick={() => { setPage(p => (p === 'saved' ? 'find' : 'saved')); toTop(); }} aria-pressed={page === 'saved'} aria-label={`Saved drinks (${favs.length}) and shopping list (${toBuy})`}>♥ {favs.length} · 🛒 {toBuy}</button>
+            <button className="theme" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} lang={lang === 'en' ? 'hi' : 'en'} aria-label={lang === 'en' ? 'हिंदी में देखें' : 'Switch to English'}>{lang === 'en' ? 'हिंदी' : 'English'}</button>
+            <button className="theme" onClick={() => setNight(n => !n)} aria-pressed={night} aria-label="Toggle day and night theme">{night ? '☀ ' + t('Day') : '☾ ' + t('Night')}</button>
+          </div>
+        </header>
+        {page === 'saved'
+          ? <SavedPage lab={lab} a={actions} list={list} setList={setList} stock={ids => setPantry(p => [...new Set([...p, ...ids])])} back={() => setPage('find')} />
+          : <>
+            <div className="hero"><span>{t(label(f.season || indianSeason()))} {t('in India')}</span><h2>{t("What's in your fridge?")}</h2><p>{lab.drinks.length} {t('non-alcoholic drinks from chai and shikanji to cold brew tonics, matched to what you already have.')}</p></div>
+            <main className={'layout' + (drink ? ' with-stage' : '')}>
+              <div className="col-left">
+                <Pantry lab={lab} pantry={pantry} toggle={toggle} suggested={hints} clear={() => { setPantry([]); setTab(null); setOpenId(null); }} />
+                <TasteSliders taste={f.taste} set={taste => setF(x => ({ ...x, taste }))} />
+                <Filters tax={lab.tax} f={f} set={setF} reset={() => setF(freshFilters())} />
+              </div>
+              {drink && <div className="col-stage">
+                <Stage lab={lab} drink={drink} pantry={pantry} diet={f.diet} night={night} units={units} setUnits={setUnits} close={() => setOpenId(null)}
+                  fav={favs.includes(drink.id)} toggleFav={() => actions.toggleFav(drink.id)} onList={actions.onList} addToList={actions.addToList} />
+              </div>}
+              <div className="col-results">
+                <Results lab={lab} rows={rows} mode={mode} tabs={tabs} setMode={setTab} pantry={pantry} activeId={openId || undefined} a={actions} ranked={ranked}
+                  unlock={mode === 'away' ? unlocks(rows, lab.ingById) : []} addToPantry={toggle} />
+              </div>
+            </main>
+            {!drink && <button className="jump" onClick={() => document.querySelector('.col-results')?.scrollIntoView({ behavior: 'smooth' })}>{lang === 'hi' ? `${rows.length} ड्रिंक देखें` : `See ${rows.length} drink${rows.length === 1 ? '' : 's'}`} ↓</button>}
+          </>}
+        <footer className="foot">Zero-proof means no alcohol. Where a recipe shows "Recipe checked against", it follows that published page, scaled to one glass. Recipes marked "House recipe" are our own. Diet labels are a guide; check the packet if you have an allergy.</footer>
+      </div>
+    </LangContext.Provider>
   );
 }
