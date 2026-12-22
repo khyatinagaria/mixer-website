@@ -220,6 +220,9 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 .share-preview { display: grid; place-items: center; min-height: 200px; } .share-preview img { max-height: 46dvh; max-width: 100%; border-radius: 10px; box-shadow: var(--shadow); }
 .btn.wa { background: #1a7f4b; color: #fff; } .btn.ig { background: #b32d6f; color: #fff; }
 
+/* ---- "open in Chrome" help inside app browsers ---- */
+.in-app { border: 2px solid var(--accent); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; scroll-margin: 20px; } .in-app p { margin: 0; overflow-wrap: anywhere; }
+
 /* ---- spec cards (always ink on white, on screen and on paper) ---- */
 .spec-list { display: grid; gap: 16px; }
 .spec { background: #fff; color: #1d1410; border: 1.5px solid #1d1410; border-radius: 10px; padding: 16px 18px; font: 400 0.88rem/1.4 var(--sans); break-inside: avoid; }

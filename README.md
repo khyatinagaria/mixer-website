@@ -31,7 +31,7 @@ npm run build    # type-check + production build into dist/
 ### Training and sharing
 
 - Step by step mode (`PourGlass.tsx`) plays one step at a time with replay. `src/lib/timers.ts` reads waiting times from the step text for the countdown.
-- `SpecCards.tsx` prints one drink, or every saved drink. `share.ts` draws the Post, Story and Full recipe pictures.
+- `SpecCards.tsx` prints one drink, or every saved drink. `share.ts` draws the Post, Story and Full recipe pictures. `handoff.ts` spots browsers built into apps like Instagram, which cannot save, share or print, and builds the "Open in Chrome" link that reopens the same card.
 - Favourites, pantry, shopping list and language stay in the browser (`localStorage`); there are no accounts.
 
 ## Updating the drinks

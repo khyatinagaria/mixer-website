@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { IN_APP } from '../lib/handoff';
 import type { Drink, Lab } from '../lib/data';
 import { formatAmount } from '../lib/helpers';
 import { useLang } from '../lib/i18n';
 import { glassLabel, glassSize, ratios, SERVE_TEMP } from '../lib/spec';
 import DrinkPic from './DrinkPic';
 import Modal from './Modal';
+import OpenInBrowser from './OpenInBrowser';
 
 export type SpecDrink = { drink: Drink; ingredients: Drink['ingredients']; steps: string[] };
 
@@ -40,14 +43,16 @@ function SpecCard({ lab, s }: { lab: Lab; s: SpecDrink }) {
   );
 }
 
-/** Preview of one or more spec cards. Printing (or "Save as PDF") prints only the cards. */
-export default function SpecCards({ lab, drinks, close }: { lab: Lab; drinks: SpecDrink[]; close: () => void }) {
+/** Preview of one or more spec cards; `url` reopens them in another browser. Printing (or "Save as PDF") prints only the cards. */
+export default function SpecCards({ lab, drinks, url, close }: { lab: Lab; drinks: SpecDrink[]; url: string; close: () => void }) {
   const { t } = useLang();
+  const [stuck, setStuck] = useState(false);
   const cards = drinks.map(s => <SpecCard key={s.drink.id} lab={lab} s={s} />);
   return (
     <>
       <Modal title={drinks.length > 1 ? `${t('Spec card')} (${drinks.length})` : t('Spec card')} close={close} className="spec-modal">
-        <div className="modal-actions"><button className="btn" onClick={() => window.print()}>🖨 {t('Print')} / PDF</button><span className="muted tiny">Ratio counts the smallest pour as 1 part. Temperatures are a serving guide.</span></div>
+        <div className="modal-actions"><button className="btn" onClick={() => (IN_APP ? setStuck(true) : window.print())}>🖨 {t('Print')} / PDF</button><span className="muted tiny">Ratio counts the smallest pour as 1 part. Temperatures are a serving guide.</span></div>
+        {stuck && <OpenInBrowser url={url} />}
         <div className="spec-list">{cards}</div>
       </Modal>
       {createPortal(<div className="print-root" aria-hidden>{cards}</div>, document.body)}

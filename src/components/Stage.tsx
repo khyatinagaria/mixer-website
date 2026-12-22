@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PourGlass from './PourGlass';
 import artColors from '../lib/artColors.json';
 import photoIds from '../lib/photos.json';
@@ -10,6 +10,7 @@ import ShareDialog from './ShareDialog';
 import type { Lab, Drink } from '../lib/data';
 import { applySwaps, regionsOf, swapsFor } from '../lib/desi';
 import { formatAmount, label } from '../lib/helpers';
+import { handoff, handoffUrl } from '../lib/handoff';
 import { useLang } from '../lib/i18n';
 import { matchPantry } from '../lib/match';
 import { glassLabel, SERVE_TEMP } from '../lib/spec';
@@ -27,9 +28,12 @@ type Props = {
 
 export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, close, night, fav, toggleFav, onList, addToList }: Props) {
   const { t, ing, drink: dName, lang } = useLang();
-  const [swapped, setSwapped] = useState<string[]>([]);
-  const [dialog, setDialog] = useState<'spec' | 'share' | null>(null);
-  useEffect(() => { setSwapped([]); setDialog(null); }, [d.id]);
+  // a card sent over from an app's built-in browser opens straight away, once
+  const [from] = useState(() => (handoff.drink === d.id ? { ...handoff } : {}));
+  const [swapped, setSwapped] = useState<string[]>(from.swap || []);
+  const [dialog, setDialog] = useState<'spec' | 'share' | null>(from.open || null);
+  const shown = useRef(d.id);
+  useEffect(() => { delete handoff.drink; if (shown.current !== d.id) { shown.current = d.id; setSwapped([]); setDialog(null); } }, [d.id]);
 
   const now = useMemo(() => applySwaps(d, swapped, lab.ingById), [d, swapped, lab]);
   // the glass build from the sequencer, preceded by every preparation step of the recipe's own method
@@ -105,8 +109,8 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
         <dl className="meta"><div><dt>{t('Glass')}</dt><dd>{glassLabel(d)}</dd></div><div><dt>{t('Method')}</dt><dd>{d.build}</dd></div><div><dt>{t('Serve')}</dt><dd>{t((SERVE_TEMP[d.temp] || SERVE_TEMP.cold).en)}</dd></div>{d.garnish && <div><dt>{t('Garnish')}</dt><dd>{d.garnish}</dd></div>}</dl>
         <div className="tags">{[...d.season.slice(0, 2), ...d.vibe.slice(0, 3)].map(x => <i key={x}>{t(label(x))}</i>)}</div>
       </div>
-      {dialog === 'spec' && <SpecCards lab={lab} drinks={[{ drink: d, ingredients: now.ingredients, steps: now.steps }]} close={() => setDialog(null)} />}
-      {dialog === 'share' && <ShareDialog name={name} link={link} night={night} close={() => setDialog(null)}
+      {dialog === 'spec' && <SpecCards lab={lab} drinks={[{ drink: d, ingredients: now.ingredients, steps: now.steps }]} url={handoffUrl({ open: 'spec', drink: d.id, swap: swapped })} close={() => setDialog(null)} />}
+      {dialog === 'share' && <ShareDialog id={d.id} swap={swapped} startFormat={from.format} name={name} link={link} night={night} close={() => setDialog(null)}
         photo={{ name, kicker: t(d.section_label), photo, colors: tint ? [String(tint[0]), String(tint[2])] : [d.color_hex, d.layers[0]?.color_hex || d.color_hex], lines, more: d.fx.needs.length, badges: badges.map(t), heading: t('Ingredients'), url: location.host }}
         recipe={{ name: d.name, section: d.section_label, color_hex: d.color_hex, photo, lines, steps: now.steps, flavor: d.flavor_vector }} />}
     </section>

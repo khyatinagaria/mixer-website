@@ -103,7 +103,7 @@ export const toFile = (c: HTMLCanvasElement, name: string) => new Promise<File>(
   c.toBlob(b => (b ? ok(new File([b], name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', { type: 'image/png' })) : no(new Error('no image'))), 'image/png'));
 export function saveFile(f: File) {
   const a = document.createElement('a'), u = URL.createObjectURL(f);
-  a.download = f.name; a.href = u; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  a.download = f.name; a.href = u; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 export const whatsappUrl = (text: string) => 'https://wa.me/?text=' + encodeURIComponent(text);
 type Table = { size: number; lh: number; gap: number; col: number; rows: { key: string; text: string[] }[]; height: number };

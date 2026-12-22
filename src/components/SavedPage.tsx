@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Lab } from '../lib/data';
+import { handoffUrl } from '../lib/handoff';
 import { shortEn, useLang } from '../lib/i18n';
 import { whatsappUrl } from '../lib/share';
 import { addItems, type ShopItem } from '../lib/store';
@@ -47,7 +48,7 @@ export default function SavedPage({ lab, a, list, setList, stock, back }: Props)
           {list.some(i => !i.got) && <div className="modal-actions"><a className="btn small wa" href={whatsappUrl(plain)} target="_blank" rel="noreferrer">{t('Send on WhatsApp')}</a><button className="btn small ghost" onClick={copy}>{copied ? '✓ ' + t('Copied') : t('Copy')}</button></div>}
         </section>
       </div>
-      {printing && <SpecCards lab={lab} drinks={favs.map(d => ({ drink: d, ingredients: d.ingredients, steps: d.steps }))} close={() => setPrinting(false)} />}
+      {printing && <SpecCards lab={lab} drinks={favs.map(d => ({ drink: d, ingredients: d.ingredients, steps: d.steps }))} url={handoffUrl({ open: 'spec', cards: favs.map(d => d.id) })} close={() => setPrinting(false)} />}
     </main>
   );
 }

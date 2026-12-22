@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import SearchBox from './components/SearchBox';
 import { loadLab, type Lab, type Drink } from './lib/data';
 import { TASTES, tasteFit } from './lib/facts';
+import { handoff } from './lib/handoff';
 import { isIndian, label, passesDiet } from './lib/helpers';
 import { LangContext, translate, type Lang } from './lib/i18n';
 import { matchPantry, SAME, unlocks } from './lib/match';
@@ -13,6 +14,7 @@ import Filters, { countFilters, HotCold, QuickDiet, type FilterState } from './c
 import Sheet, { type SheetName } from './components/Sheet';
 import Results, { type CardActions, type Row, type Mode } from './components/Results';
 import SavedPage from './components/SavedPage';
+import SpecCards from './components/SpecCards';
 import Stage from './components/Stage';
 
 const freshFilters = (): FilterState => ({ season: null, mood: null, vibe: null, diet: [], indianFirst: false, temp: null, scene: null, outside: null, region: null, taste: TASTES.map(() => null) });
@@ -36,6 +38,7 @@ export default function App() {
   const [page, setPage] = useState<'find' | 'saved'>('find');
   const [section, setSection] = useState('all');
   const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [cards, setCards] = useState(handoff.cards || []); // saved spec cards sent over from an app's built-in browser
   const [openId, setOpenId] = useState<string | null>(hashDrink);
 
   useEffect(() => { try { localStorage.removeItem('zpl-filters'); } catch { /* private mode */ } }, []); // saved by older versions
@@ -97,6 +100,7 @@ export default function App() {
     open, favs, toggleFav: id => setFavs(x => (x.includes(id) ? x.filter(y => y !== id) : [id, ...x])),
     onList: id => list.some(i => i.id === id && !i.got), addToList: (ids, d) => setList(l => addItems(l, ids, d)),
   };
+  const toPrint = cards.map(id => lab.drinkById[id]).filter(Boolean);
   const toBuy = list.filter(i => !i.got).length;
 
   return (
@@ -137,6 +141,7 @@ export default function App() {
               </div>
             </main>
           </>}
+        {toPrint.length > 0 && <SpecCards lab={lab} drinks={toPrint.map(d => ({ drink: d, ingredients: d.ingredients, steps: d.steps }))} url={location.href} close={() => setCards([])} />}
         <footer className="foot">Zero-proof means no alcohol. Where a recipe shows "Recipe checked against", it follows that published page, scaled to one glass. Recipes marked "House recipe" are our own. Diet labels are a guide; check the packet if you have an allergy.</footer>
       </div>
     </LangContext.Provider>

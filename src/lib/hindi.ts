@@ -94,5 +94,7 @@ export const UI_HI: Record<string, string> = {
   'Every drink here uses all of what you picked. The ones with the fewest ingredients come first.': 'इन सब में आपकी चुनी हर चीज़ लगती है। कम सामग्री वाली पहले।', 'No drink fits all of those filters. Try removing one.': 'इन सब फ़िल्टर में कोई ड्रिंक नहीं है। एक हटाकर देखें।',
   'Nicer with': 'साथ में अच्छा लगेगा:', 'Check the recipe for the exact herb or fruit': 'सही जड़ी-बूटी या फल रेसिपी में देखें',
  
+  "This app's built-in browser can't save, share or print.": 'इस ऐप के अंदर वाले ब्राउज़र में सेव, शेयर या प्रिंट नहीं होता।', 'Open this card in Chrome and the buttons will work.': 'यह कार्ड Chrome में खोलिए, बटन काम करेंगे।', 'Open this card in your phone browser and the buttons will work.': 'यह कार्ड फ़ोन के ब्राउज़र में खोलिए, बटन काम करेंगे।', 'Open in Chrome': 'Chrome में खोलें',
+  "If it doesn't open, tap the menu (three dots) at the top of the screen and choose to open in your browser.": 'अगर न खुले, तो ऊपर तीन बिंदु वाला मेनू दबाइए और ब्राउज़र में खोलना चुनिए।',
   Ratio: 'अनुपात', 'Glass size': 'गिलास का साइज़', 'Serving temperature': 'परोसने का तापमान', Makes: 'मात्रा',
 };
