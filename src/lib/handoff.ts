@@ -1,5 +1,5 @@
 /**
- * Browsers built into apps (Instagram, Facebook and other Android web views) cannot save files, print, or open the share sheet.
+ * Browsers built into apps (Instagram, Facebook and other Android web views) cannot save files.
  * There the share and spec dialogs offer a link that opens the same card in a real browser instead.
  */
 const UA = navigator.userAgent;

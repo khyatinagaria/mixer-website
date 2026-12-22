@@ -31,7 +31,7 @@ export function glassSize(d: { temp: string; glass: string }, ml: number) {
 }
 
 export type SpecDrink = { drink: Drink; ingredients: Drink['ingredients']; steps: string[] };
-/** Everything written on a spec card, for the screen, the printer and the picture. */
+/** Everything written on a spec card, for the screen and the picture. */
 export function specView(lab: Lab, lang: Lang, { drink: d, ingredients, steps }: SpecDrink): SpecView {
   const t = (en: string) => translate(lang, en), name = drinkName(lang, d);
   const by = Object.fromEntries(ratios(ingredients, lab.ingById).map(x => [x.id, x]));

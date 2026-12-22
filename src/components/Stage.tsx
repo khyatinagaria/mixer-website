@@ -78,7 +78,7 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
             <div className="quick">
               <button className={'btn small' + (fav ? '' : ' ghost')} aria-pressed={fav} onClick={toggleFav}>{fav ? '♥ ' + t('Saved') : '♡ ' + t('Save')}</button>
               <button className="btn small ghost" onClick={() => setDialog('share')}>↗ {t('Share')}</button>
-              <button className="btn small ghost" onClick={() => setDialog('spec')}>🖨 {t('Spec card')}</button>
+              <button className="btn small ghost" onClick={() => setDialog('spec')}>↓ {t('Spec card')}</button>
             </div>
             <div className="badges">{badges.map(b => <span key={b} className="badge">{t(b)}</span>)}<span className="badge sugar">~{Math.round(now.sugar)} g sugar</span></div>
           </div>

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { IN_APP } from '../lib/handoff';
 import type { Lab } from '../lib/data';
 import { useLang } from '../lib/i18n';
@@ -30,7 +29,7 @@ function SpecCard({ id, v }: { id: string; v: SpecView }) {
   );
 }
 
-/** Preview of one or more spec cards; `url` reopens them in another browser. Printing (or "Save as PDF") prints only the cards. */
+/** Preview of one or more spec cards, each with a picture to save; `url` reopens them in another browser. */
 export default function SpecCards({ lab, drinks, url, close }: { lab: Lab; drinks: SpecDrink[]; url: string; close: () => void }) {
   const { t, lang } = useLang();
   const [stuck, setStuck] = useState(false);
@@ -44,14 +43,11 @@ export default function SpecCards({ lab, drinks, url, close }: { lab: Lab; drink
   };
   const said = (id: string) => note?.id === id && <p className="muted tiny" role="status">{note.text}</p>;
   return (
-    <>
-      <Modal title={many ? `${t('Spec card')} (${drinks.length})` : t('Spec card')} close={close} className="spec-modal">
-        <div className="modal-actions"><button className="btn" onClick={() => (IN_APP ? setStuck(true) : window.print())}>🖨 {t('Print')} / PDF</button>{!many && <button className="btn" onClick={() => void save(views[0])}>↓ Download PNG</button>}<span className="muted tiny">Ratio counts the smallest pour as 1 part. Temperatures are a serving guide.</span></div>
-        {stuck && <OpenInBrowser url={url} />}
-        {!many && said(views[0].id)}
-        <div className="spec-list">{many ? views.map((x, i) => <div key={x.id}>{cards[i]}<button className="btn small ghost" onClick={() => void save(x)}>↓ Download PNG</button>{said(x.id)}</div>) : cards}</div>
-      </Modal>
-      {createPortal(<div className="print-root" aria-hidden>{cards}</div>, document.body)}
-    </>
+    <Modal title={many ? `${t('Spec card')} (${drinks.length})` : t('Spec card')} close={close} className="spec-modal">
+      <div className="modal-actions">{!many && <button className="btn" onClick={() => void save(views[0])}>↓ Download PNG</button>}<span className="muted tiny">Ratio counts the smallest pour as 1 part. Temperatures are a serving guide.</span></div>
+      {stuck && <OpenInBrowser url={url} />}
+      {!many && said(views[0].id)}
+      <div className="spec-list">{many ? views.map((x, i) => <div key={x.id}>{cards[i]}<button className="btn small ghost" onClick={() => void save(x)}>↓ Download PNG</button>{said(x.id)}</div>) : cards}</div>
+    </Modal>
   );
 }

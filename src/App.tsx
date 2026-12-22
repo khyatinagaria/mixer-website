@@ -100,7 +100,7 @@ export default function App() {
     open, favs, toggleFav: id => setFavs(x => (x.includes(id) ? x.filter(y => y !== id) : [id, ...x])),
     onList: id => list.some(i => i.id === id && !i.got), addToList: (ids, d) => setList(l => addItems(l, ids, d)),
   };
-  const toPrint = cards.map(id => lab.drinkById[id]).filter(Boolean);
+  const sent = cards.map(id => lab.drinkById[id]).filter(Boolean);
   const toBuy = list.filter(i => !i.got).length;
 
   return (
@@ -141,7 +141,7 @@ export default function App() {
               </div>
             </main>
           </>}
-        {toPrint.length > 0 && <SpecCards lab={lab} drinks={toPrint.map(d => ({ drink: d, ingredients: d.ingredients, steps: d.steps }))} url={location.href} close={() => setCards([])} />}
+        {sent.length > 0 && <SpecCards lab={lab} drinks={sent.map(d => ({ drink: d, ingredients: d.ingredients, steps: d.steps }))} url={location.href} close={() => setCards([])} />}
         <footer className="foot">Zero-proof means no alcohol. Where a recipe shows "Recipe checked against", it follows that published page, scaled to one glass. Recipes marked "House recipe" are our own. Diet labels are a guide; check the packet if you have an allergy.</footer>
       </div>
     </LangContext.Provider>
