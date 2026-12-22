@@ -8,7 +8,7 @@ import TasteSliders from './TasteSliders';
 
 export type FilterState = {
   season: string | null; mood: string | null; vibe: string | null; diet: string[]; indianFirst: boolean; temp?: 'hot' | 'cold' | null;
-  /** weather mood, see scenes.ts */ scene: string | null; /** degrees outside, or null for any */ outside: number | null; region: string | null; taste: (number | null)[]; /** bumped when saved filters need a repair */ v?: number;
+  /** weather mood, see scenes.ts */ scene: string | null; /** degrees outside, or null for any */ outside: number | null; region: string | null; taste: (number | null)[];
 };
 type SetProps = { f: FilterState; set: (f: FilterState) => void };
 type Props = { tax: Taxonomy; f: FilterState; set: (f: FilterState) => void; reset: () => void };
@@ -51,7 +51,7 @@ export default function Filters({ tax, f, set, reset }: Props) {
           <div className="pills">{SCENES.map(s => pill('scene', s.id, `${s.icon} ${t(s.en)}`))}</div>
           <label className={'slide wide' + (f.outside == null ? ' off' : '')}>
             <span>{t('Outside temperature')}</span>
-            <input type="range" min={5} max={45} value={f.outside ?? 25} aria-valuetext={f.outside == null ? t('Any') : `${f.outside} °C`} onChange={e => set({ ...f, outside: Number(e.target.value) })} />
+            <input type="range" min={5} max={45} value={f.outside ?? 5} aria-valuetext={f.outside == null ? t('Any') : `${f.outside} °C`} onChange={e => set({ ...f, outside: Number(e.target.value) })} />
             <b>{f.outside == null ? t('Any') : `${f.outside} °C`}</b>
             {f.outside != null && <button className="link" onClick={e => { e.preventDefault(); set({ ...f, outside: null }); }} aria-label="Clear outside temperature">✕</button>}
           </label>

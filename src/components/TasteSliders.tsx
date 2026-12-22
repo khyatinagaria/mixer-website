@@ -17,7 +17,7 @@ export default function TasteSliders({ taste, set }: Props) {
         return (
           <label key={name} className={'slide' + (v == null ? ' off' : '')}>
             <span>{t(name)}</span>
-            <input type="range" min={0} max={10} step={1} value={v == null ? 5 : Math.round(v * 10)} aria-valuetext={v == null ? t('Any') : t(word(v))}
+            <input type="range" min={0} max={10} step={1} value={v == null ? 0 : Math.round(v * 10)} aria-valuetext={v == null ? t('Any') : t(word(v))}
               onChange={e => set(taste.map((x, k) => (k === i ? Number(e.target.value) / 10 : x)))}
               onClick={e => { if (v == null) set(taste.map((x, k) => (k === i ? Number((e.target as HTMLInputElement).value) / 10 : x))); }} />
             <b>{v == null ? t('Any') : t(word(v))}</b>

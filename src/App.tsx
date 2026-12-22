@@ -15,7 +15,7 @@ import Results, { type CardActions, type Row, type Mode } from './components/Res
 import SavedPage from './components/SavedPage';
 import Stage from './components/Stage';
 
-const freshFilters = (): FilterState => ({ v: 2, season: null, mood: null, vibe: null, diet: [], indianFirst: true, temp: null, scene: null, outside: null, region: null, taste: TASTES.map(() => null) });
+const freshFilters = (): FilterState => ({ season: null, mood: null, vibe: null, diet: [], indianFirst: false, temp: null, scene: null, outside: null, region: null, taste: TASTES.map(() => null) });
 const hashDrink = () => { try { return new URLSearchParams(location.hash.slice(1)).get('drink'); } catch { return null; } };
 /** A fixed shuffle for equally good drinks, so the list opens with a mix instead of everything starting with A. */
 const mix = (id: string) => { let h = 7; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -25,7 +25,8 @@ export default function App() {
   const [lab, setLab] = useState<Lab | null>(null);
   const [err, setErr] = useState('');
   const [pantry, setPantry] = useStored<string[]>('zpl-pantry', []);
-  const [f, setF] = useStored<FilterState>('zpl-filters', freshFilters(), v => ({ ...freshFilters(), ...v, ...(v.v === 2 ? {} : { season: null, v: 2 }) })); // older versions chose the season themselves
+  // filters are not remembered between visits, so the page always opens with nothing chosen
+  const [f, setF] = useState<FilterState>(freshFilters);
   const [units, setUnits] = useStored<'ml' | 'spoons'>('zpl-units', 'ml');
   const [night, setNight] = useStored<boolean>('zpl-night', false);
   const [lang, setLang] = useStored<Lang>('zpl-lang', 'en');
@@ -37,6 +38,7 @@ export default function App() {
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [openId, setOpenId] = useState<string | null>(hashDrink);
 
+  useEffect(() => { try { localStorage.removeItem('zpl-filters'); } catch { /* private mode */ } }, []); // saved by older versions
   useEffect(() => { loadLab().then(setLab).catch(e => setErr(String(e))); }, []);
   useEffect(() => { try { history.replaceState(null, '', openId ? '#drink=' + openId : location.pathname + location.search); } catch { /* ignore */ } }, [openId]);
   useEffect(() => { const h = () => { const id = hashDrink(); if (id) { setOpenId(id); setPage('find'); } }; window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);

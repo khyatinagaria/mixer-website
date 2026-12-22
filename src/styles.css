@@ -173,7 +173,7 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 .slide { display: grid; grid-template-columns: 62px 1fr 64px; gap: 10px; align-items: center; padding: 6px 0; font-size: 0.9rem; font-weight: 500; }
 .slide.wide { grid-template-columns: auto 1fr auto auto; margin-top: 10px; }
 .slide input { width: 100%; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); } .slide b { font-size: 0.8rem; text-align: right; }
-.slide.off input { opacity: 0.45; } .slide.off b { color: var(--quiet); font-weight: 500; }
+.slide.off input { opacity: 0.5; accent-color: var(--quiet); } .slide.off b { color: var(--quiet); font-weight: 500; }
 .help { margin-top: 6px; }
 
 /* ---- pantry matches ---- */
@@ -285,7 +285,7 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
   .col-left .panel { box-shadow: none; padding: 14px; }
 }
 @media (max-width: 899px) {
-  .hero, .brand small { display: none; }
+  .brand small, .hero p { display: none; } .hero { margin-bottom: 8px; padding: 7px 14px; border-radius: 12px; } .hero h2 { margin: 0; font-size: 1.05rem; } .hero::after { top: -44px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(min(142px, 100% / 2 - 6px), 1fr)); gap: 18px 12px; }
   .top { flex-wrap: wrap; gap: 8px; } .brand { flex: 1 1 0; min-width: 0; } .namesearch { order: 3; flex-basis: 100%; max-width: none; } .card-band { height: 104px; } .card-pic { height: 90px; inset: 7px 0; }
   .tier { margin: 8px 0 2px; } .rail { margin: 0 -16px; padding: 0 12px; }
