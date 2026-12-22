@@ -57,7 +57,6 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
   if (d.fx.sugarFree) badges.push('Sugar-free'); else if (now.sugar <= 12) badges.push('Low sugar');
   if (d.fx.kid) badges.push('Kid-friendly'); if (d.diet.spicy) badges.push('Spicy');
 
-  const link = `${location.origin}${location.pathname}#drink=${d.id}`;
   const lines = now.ingredients.map(i => `${formatAmount(i, units)}  ${nm(i.id)}`);
   const tint = LIQUID[d.id], photo = PHOTO_SET.has(d.id) ? `/photos/${d.id}.webp` : `/art/${d.id}.svg`;
   return (
@@ -110,7 +109,7 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
         <div className="tags">{[...d.season.slice(0, 2), ...d.vibe.slice(0, 3)].map(x => <i key={x}>{t(label(x))}</i>)}</div>
       </div>
       {dialog === 'spec' && <SpecCards lab={lab} drinks={[{ drink: d, ingredients: now.ingredients, steps: now.steps }]} url={handoffUrl({ open: 'spec', drink: d.id, swap: swapped })} close={() => setDialog(null)} />}
-      {dialog === 'share' && <ShareDialog id={d.id} swap={swapped} startFormat={from.format} name={name} link={link} night={night} close={() => setDialog(null)}
+      {dialog === 'share' && <ShareDialog id={d.id} swap={swapped} startFormat={from.format} name={name} night={night} close={() => setDialog(null)}
         photo={{ name, kicker: t(d.section_label), photo, colors: tint ? [String(tint[0]), String(tint[2])] : [d.color_hex, d.layers[0]?.color_hex || d.color_hex], lines, more: d.fx.needs.length, badges: badges.map(t), heading: t('Ingredients'), url: location.host }}
         recipe={{ name: d.name, section: d.section_label, color_hex: d.color_hex, photo, lines, steps: now.steps, flavor: d.flavor_vector }} />}
     </section>
