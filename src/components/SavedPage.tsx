@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Lab } from '../lib/data';
+import { handoffUrl } from '../lib/handoff';
 import { shortEn, useLang } from '../lib/i18n';
 import { whatsappUrl } from '../lib/share';
 import { addItems, type ShopItem } from '../lib/store';
@@ -13,7 +14,7 @@ export default function SavedPage({ lab, a, list, setList, stock, back }: Props)
   const { t, ing, drink, lang } = useLang();
   const [text, setText] = useState('');
   const [copied, setCopied] = useState(false);
-  const [printing, setPrinting] = useState(false);
+  const [specs, setSpecs] = useState(false);
   const favs = a.favs.map(id => lab.drinkById[id]).filter(Boolean);
   const name = (id: string) => (lab.ingById[id] ? ing(lab.ingById[id]) : id);
   const both = (id: string) => (lang === 'hi' && lab.ingById[id] ? `${name(id)} (${shortEn(lab.ingById[id].name)})` : name(id));
@@ -27,7 +28,7 @@ export default function SavedPage({ lab, a, list, setList, stock, back }: Props)
       <div className="saved-cols">
         <section aria-label="Saved drinks">
           <div className="panel-head"><h2 className="tier">♥ {t('Saved drinks')} <span className="count">{favs.length}</span></h2>
-            {favs.length > 0 && <button className="btn small" onClick={() => setPrinting(true)}>🖨 {t('Print spec cards')}</button>}</div>
+            {favs.length > 0 && <button className="btn small" onClick={() => setSpecs(true)}>{t('Spec cards')}</button>}</div>
           {favs.length ? <div className="grid">{favs.map(d => <Card key={d.id} r={{ drink: d, hit: 0 }} mode="browse" total={0} active={false} lab={lab} a={a} />)}</div>
             : <p className="muted empty">{t('Nothing saved yet. Tap the heart on any drink.')}</p>}
         </section>
@@ -47,7 +48,7 @@ export default function SavedPage({ lab, a, list, setList, stock, back }: Props)
           {list.some(i => !i.got) && <div className="modal-actions"><a className="btn small wa" href={whatsappUrl(plain)} target="_blank" rel="noreferrer">{t('Send on WhatsApp')}</a><button className="btn small ghost" onClick={copy}>{copied ? '✓ ' + t('Copied') : t('Copy')}</button></div>}
         </section>
       </div>
-      {printing && <SpecCards lab={lab} drinks={favs.map(d => ({ drink: d, ingredients: d.ingredients, steps: d.steps }))} close={() => setPrinting(false)} />}
+      {specs && <SpecCards lab={lab} drinks={favs.map(d => ({ drink: d, ingredients: d.ingredients, steps: d.steps }))} url={handoffUrl({ open: 'spec', cards: favs.map(d => d.id) })} close={() => setSpecs(false)} />}
     </main>
   );
 }

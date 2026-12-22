@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PourGlass from './PourGlass';
 import artColors from '../lib/artColors.json';
 import photoIds from '../lib/photos.json';
@@ -6,10 +6,10 @@ import { buildSequence } from '../lib/sequencer.js';
 import { withMethod } from '../lib/kitchen';
 import Radar from './Radar';
 import SpecCards from './SpecCards';
-import ShareDialog from './ShareDialog';
 import type { Lab, Drink } from '../lib/data';
 import { applySwaps, regionsOf, swapsFor } from '../lib/desi';
 import { formatAmount, label } from '../lib/helpers';
+import { handoff, handoffUrl } from '../lib/handoff';
 import { useLang } from '../lib/i18n';
 import { matchPantry } from '../lib/match';
 import { glassLabel, SERVE_TEMP } from '../lib/spec';
@@ -21,15 +21,18 @@ const finalArt = (key: string) => LIQUID[key] ? `/art/${key}.svg` : PHOTO_SET.ha
 
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 type Props = {
-  lab: Lab; drink: Drink; pantry: string[]; diet: string[]; units: 'ml' | 'spoons'; setUnits: (u: 'ml' | 'spoons') => void; close: () => void; night: boolean;
+  lab: Lab; drink: Drink; pantry: string[]; diet: string[]; units: 'ml' | 'spoons'; setUnits: (u: 'ml' | 'spoons') => void; close: () => void;
   fav: boolean; toggleFav: () => void; onList: (id: string) => boolean; addToList: (ids: string[], drinkId: string) => void;
 };
 
-export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, close, night, fav, toggleFav, onList, addToList }: Props) {
+export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, close, fav, toggleFav, onList, addToList }: Props) {
   const { t, ing, drink: dName, lang } = useLang();
-  const [swapped, setSwapped] = useState<string[]>([]);
-  const [dialog, setDialog] = useState<'spec' | 'share' | null>(null);
-  useEffect(() => { setSwapped([]); setDialog(null); }, [d.id]);
+  // a card sent over from an app's built-in browser opens straight away, once
+  const [from] = useState(() => (handoff.drink === d.id ? { ...handoff } : {}));
+  const [swapped, setSwapped] = useState<string[]>(from.swap || []);
+  const [dialog, setDialog] = useState<'spec' | null>(from.open || null);
+  const shown = useRef(d.id);
+  useEffect(() => { delete handoff.drink; if (shown.current !== d.id) { shown.current = d.id; setSwapped([]); setDialog(null); } }, [d.id]);
 
   const now = useMemo(() => applySwaps(d, swapped, lab.ingById), [d, swapped, lab]);
   // the glass build from the sequencer, preceded by every preparation step of the recipe's own method
@@ -53,8 +56,6 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
   if (d.fx.sugarFree) badges.push('Sugar-free'); else if (now.sugar <= 12) badges.push('Low sugar');
   if (d.fx.kid) badges.push('Kid-friendly'); if (d.diet.spicy) badges.push('Spicy');
 
-  const link = `${location.origin}${location.pathname}#drink=${d.id}`;
-  const lines = now.ingredients.map(i => `${formatAmount(i, units)}  ${nm(i.id)}`);
   const tint = LIQUID[d.id], photo = PHOTO_SET.has(d.id) ? `/photos/${d.id}.webp` : `/art/${d.id}.svg`;
   return (
     <section className="stage guide" aria-label="Pour guide">
@@ -74,8 +75,7 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
           <div className="head-rest">
             <div className="quick">
               <button className={'btn small' + (fav ? '' : ' ghost')} aria-pressed={fav} onClick={toggleFav}>{fav ? '♥ ' + t('Saved') : '♡ ' + t('Save')}</button>
-              <button className="btn small ghost" onClick={() => setDialog('share')}>↗ {t('Share')}</button>
-              <button className="btn small ghost" onClick={() => setDialog('spec')}>🖨 {t('Spec card')}</button>
+              <button className="btn small ghost" onClick={() => setDialog('spec')}>↓ {t('Spec card')}</button>
             </div>
             <div className="badges">{badges.map(b => <span key={b} className="badge">{t(b)}</span>)}<span className="badge sugar">~{Math.round(now.sugar)} g sugar</span></div>
           </div>
@@ -105,10 +105,7 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
         <dl className="meta"><div><dt>{t('Glass')}</dt><dd>{glassLabel(d)}</dd></div><div><dt>{t('Method')}</dt><dd>{d.build}</dd></div><div><dt>{t('Serve')}</dt><dd>{t((SERVE_TEMP[d.temp] || SERVE_TEMP.cold).en)}</dd></div>{d.garnish && <div><dt>{t('Garnish')}</dt><dd>{d.garnish}</dd></div>}</dl>
         <div className="tags">{[...d.season.slice(0, 2), ...d.vibe.slice(0, 3)].map(x => <i key={x}>{t(label(x))}</i>)}</div>
       </div>
-      {dialog === 'spec' && <SpecCards lab={lab} drinks={[{ drink: d, ingredients: now.ingredients, steps: now.steps }]} close={() => setDialog(null)} />}
-      {dialog === 'share' && <ShareDialog name={name} link={link} night={night} close={() => setDialog(null)}
-        photo={{ name, kicker: t(d.section_label), photo, colors: tint ? [String(tint[0]), String(tint[2])] : [d.color_hex, d.layers[0]?.color_hex || d.color_hex], lines, more: d.fx.needs.length, badges: badges.map(t), heading: t('Ingredients'), url: location.host }}
-        recipe={{ name: d.name, section: d.section_label, color_hex: d.color_hex, photo, lines, steps: now.steps, flavor: d.flavor_vector }} />}
+      {dialog === 'spec' && <SpecCards lab={lab} drinks={[{ drink: d, ingredients: now.ingredients, steps: now.steps }]} url={handoffUrl({ open: 'spec', drink: d.id, swap: swapped })} close={() => setDialog(null)} />}
     </section>
   );
 }

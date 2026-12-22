@@ -1,5 +1,7 @@
-import type { Drink, Ingredient } from './data';
-import { GLASS_ML } from './helpers';
+import type { Drink, Ingredient, Lab } from './data';
+import { formatAmount, GLASS_ML } from './helpers';
+import { drinkName, ingName, translate, type Lang } from './i18n';
+import type { SpecView } from './share';
 
 /** Ice cream, banana and the like count as a part of the drink; a handful of mint does not. */
 const CREAMY_ACCENT = 15;
@@ -26,4 +28,19 @@ export function glassLabel(d: { glass: string }) {
 export function glassSize(d: { temp: string; glass: string }, ml: number) {
   const known = GLASS_ML[d.glass], fills = known ? Math.round(ml / known) : 1;
   return fills > 1 ? `${fills} × ${known} ml` : `${Math.ceil((ml * (d.temp === 'iced' ? 1.5 : 1.15)) / 50) * 50} ml+`;
+}
+
+export type SpecDrink = { drink: Drink; ingredients: Drink['ingredients']; steps: string[] };
+/** Everything written on a spec card, for the screen and the picture. */
+export function specView(lab: Lab, lang: Lang, { drink: d, ingredients, steps }: SpecDrink): SpecView {
+  const t = (en: string) => translate(lang, en), name = drinkName(lang, d);
+  const by = Object.fromEntries(ratios(ingredients, lab.ingById).map(x => [x.id, x]));
+  const temp = SERVE_TEMP[d.temp] || SERVE_TEMP.cold, poured = Math.round(ingredients.reduce((n, i) => n + i.ml_equiv, 0));
+  return {
+    name, under: lang === 'hi' && name !== d.name ? d.name : undefined, kicker: t(d.section_label), photo: `/photos/${d.id}.webp`,
+    facts: [[t('Glass'), glassLabel(d)], [t('Glass size'), glassSize(d, poured)], [t('Serving temperature'), `${t(temp.en)}, ${temp.range}`], [t('Method'), d.build], [t('Garnish'), d.garnish || t('None')], [t('Makes'), `~${poured} ml`]],
+    head: [t('Ingredients'), 'ml', t('Ratio'), '%'],
+    rows: ingredients.map(i => [ingName(lang, lab.ingById[i.id]), formatAmount(i, 'ml'), by[i.id] ? String(by[i.id].parts) : '', by[i.id] ? String(Math.round(by[i.id].share * 100)) : '']),
+    needs: d.fx.needs, steps, footer: 'Zero-Proof Mixology Lab · mixmydrink.netlify.app',
+  };
 }

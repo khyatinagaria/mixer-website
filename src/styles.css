@@ -216,11 +216,12 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 /* ---- dialogs ---- */
 .modal { border: 0; padding: 0; border-radius: 20px; background: var(--card); color: var(--ink); width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: var(--shadow); } .modal::backdrop { background: rgba(28, 18, 12, 0.6); }
 .modal-in { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 12px; } .modal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; } .modal-head h2 { font: 800 1.25rem var(--serif); } .modal-head .link { white-space: nowrap; }
-.share-modal { width: min(520px, calc(100vw - 24px)); } .share-modal .pill small { opacity: 0.8; margin-left: 4px; }
-.share-preview { display: grid; place-items: center; min-height: 200px; } .share-preview img { max-height: 46dvh; max-width: 100%; border-radius: 10px; box-shadow: var(--shadow); }
-.btn.wa { background: #1a7f4b; color: #fff; } .btn.ig { background: #b32d6f; color: #fff; }
+.btn.wa { background: #1a7f4b; color: #fff; }
 
-/* ---- spec cards (always ink on white, on screen and on paper) ---- */
+/* ---- "open in Chrome" help inside app browsers ---- */
+.in-app { border: 2px solid var(--accent); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; scroll-margin: 20px; } .in-app p { margin: 0; overflow-wrap: anywhere; }
+
+/* ---- spec cards (always ink on white) ---- */
 .spec-list { display: grid; gap: 16px; }
 .spec { background: #fff; color: #1d1410; border: 1.5px solid #1d1410; border-radius: 10px; padding: 16px 18px; font: 400 0.88rem/1.4 var(--sans); break-inside: avoid; }
 .spec header { display: flex; justify-content: space-between; gap: 14px; border-bottom: 2px solid #1d1410; padding-bottom: 8px; } .spec h3 { font: 800 1.5rem/1.1 var(--serif); margin: 2px 0; } .spec .kicker { color: #a84312; } .spec .muted { color: #5d4a3c; }
@@ -228,13 +229,7 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 .spec-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; margin: 10px 0; } .spec dt { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: #5d4a3c; } .spec dd { margin: 0; font-weight: 700; } .spec dd:first-letter { text-transform: uppercase; }
 .spec table { width: 100%; border-collapse: collapse; } .spec th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; } .spec th, .spec td { padding: 4px 8px 4px 0; border-bottom: 1px solid #d6cabb; } .spec td:not(:first-child), .spec th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .spec ol { margin: 10px 0 8px; padding-left: 20px; } .spec li { padding: 2px 0; } .spec footer { font-size: 0.7rem; color: #5d4a3c; }
-.print-root { display: none; }
 @media (max-width: 520px) { .spec-facts { grid-template-columns: 1fr 1fr; } }
-@media print {
-  @page { size: A4; margin: 12mm; }
-  html, body { background: #fff !important; } body > *:not(.print-root) { display: none !important; }
-  .print-root { display: block; } .print-root .spec { margin-bottom: 8mm; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .print-root .spec-facts { grid-template-columns: repeat(3, 1fr); }
-}
 @media (max-width: 640px) { .top-btns { order: 2; } .top-btns .theme { padding: 6px 10px; } .trainer-bar .btn { padding: 9px 12px; } }
 
 /* ---- the real drink, on its own page ---- */
