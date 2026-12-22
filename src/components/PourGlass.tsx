@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import StepTimer from './StepTimer';
+import { useLang } from '../lib/i18n';
+import { timersIn } from '../lib/timers';
 import { PourPlayer, CANVAS_H, CANVAS_W, type Seq } from '../lib/pour';
 
 type Props = {
@@ -16,6 +19,9 @@ export default function PourGlass({ seq, glass, temp, carbonated, garnish = '', 
   const [st, setSt] = useState({ t: 0, total: 1, step: -1, playing: false, done: false });
   const [speed, setSpeed] = useState(1);
   const dragging = useRef(false);
+  const { t } = useLang();
+  /** null = watch the whole film; a number = step-by-step mode, stopped on that step */
+  const [at, setAt] = useState<number | null>(null);
 
   useEffect(() => {
     const c = ref.current; if (!c) return;
@@ -23,6 +29,7 @@ export default function PourGlass({ seq, glass, temp, carbonated, garnish = '', 
     const p = new PourPlayer(c, seq, { glass, temp, carbonated, garnish, ingredientIds, finalColor }, s => setSt(s));
     (c as any).__player = p; player.current = p;
     p.setSpeed(live ? 2.4 : speed);
+    setAt(null);
     if (p.reduced && !live) p.finish(); else p.play();
     return () => { p.destroy(); if (player.current === p) player.current = null; };
     // the player is rebuilt whenever the drink (replayKey) or its glass changes
@@ -33,9 +40,15 @@ export default function PourGlass({ seq, glass, temp, carbonated, garnish = '', 
 
   const total = seq ? seq.steps.length : 0;
   const cur = seq && st.step >= 0 ? seq.steps[st.step] : null;
-  const caption = !seq || !total ? '' : st.done ? 'Ready to serve' : cur ? cur.label : 'Getting ready…';
+  const caption = !seq || !total ? '' : st.done ? t('Ready to serve') : cur ? cur.label : t('Getting ready…');
   const starts = player.current ? player.current.stepStarts : [];
   const dur = player.current ? player.current.duration : 1;
+
+  const goStep = (i: number) => { setAt(i); player.current?.playStep(i); };
+  const watch = () => { setAt(null); player.current?.replay(); };
+  const finish = () => { setAt(total); player.current?.finish(); };
+  const stepping = at != null, now = stepping && at < total ? seq!.steps[at] : null;
+  const wait = now ? timersIn(now.detail || now.label) : null;
 
   return (
     <div className={'pour' + (live ? ' live' : '')}>
@@ -46,8 +59,24 @@ export default function PourGlass({ seq, glass, temp, carbonated, garnish = '', 
       </div>
       {!empty && total > 0 && (
         <div className="pour-ui">
-          <p className="pour-caption" aria-live="polite"><span className="pour-n">{st.done ? '✓' : Math.max(1, st.step + 1) + '/' + total}</span>{caption}</p>
-          {!live && (
+          {!live && <div className="seg mode" role="group" aria-label="Recipe view">
+            <button className={stepping ? '' : 'on'} aria-pressed={!stepping} onClick={watch}>{t('Watch it')}</button>
+            <button className={stepping ? 'on' : ''} aria-pressed={stepping} onClick={() => goStep(0)}>{t('Step by step')}</button>
+          </div>}
+          {stepping && <div className="trainer">
+            <div className="trainer-dots" aria-hidden>{seq!.steps.map((_, i) => <i key={i} className={i < at ? 'past' : i === at ? 'on' : ''} />)}</div>
+            <p className="trainer-n">{now ? `${t('Step')} ${at + 1} / ${total}` : '✓'}</p>
+            <p className="trainer-text" aria-live="polite">{now ? now.detail || now.label : t('Ready to serve')}</p>
+            {wait?.timers.map(w => <StepTimer key={at + ':' + w.seconds} timer={w} />)}
+            {wait?.long && <p className="muted tiny">⏳ Long wait ({wait.long}): do this step ahead of time.</p>}
+            <div className="trainer-bar">
+              <button className="btn ghost" disabled={at === 0} onClick={() => goStep(at - 1)}>← {t('Back')}</button>
+              {now ? <button className="btn ghost" onClick={() => goStep(at)}>↻ {t('Replay this pour')}</button> : <button className="btn ghost" onClick={() => goStep(0)}>↻ {t('Start again')}</button>}
+              {now && <button className="btn" onClick={() => (at === total - 1 ? finish() : goStep(at + 1))}>{at === total - 1 ? t('Finish') + ' ✓' : t('Next') + ' →'}</button>}
+            </div>
+          </div>}
+          {!stepping && <p className="pour-caption" aria-live="polite"><span className="pour-n">{st.done ? '✓' : Math.max(1, st.step + 1) + '/' + total}</span>{caption}</p>}
+          {!live && !stepping && (
             <div className="pour-bar">
               <button className="pour-btn" onClick={() => (st.playing ? player.current?.pause() : player.current?.play())} aria-label={st.playing ? 'Pause' : st.done ? 'Replay' : 'Play'}>{st.playing ? '❚❚' : st.done ? '↻' : '▶'}</button>
               <div className="pour-scrub">

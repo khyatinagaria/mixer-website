@@ -7,7 +7,7 @@ export const LABELS: Record<string, string> = {
   date_night: 'Date Night', chai_break: 'Chai Break', festive: 'Festive', sunday_slowdown: 'Sunday Slowdown',
   hot_day_rescue: 'Hot-Day Rescue', morning_kickstart: 'Morning Kickstart', afternoon_slump: 'Afternoon Slump',
   summer: 'Summer', monsoon: 'Monsoon', autumn: 'Autumn', winter: 'Winter', spring: 'Spring',
-  low_sugar: 'Low sugar', caffeine_free: 'Caffeine-free', dairy_free: 'Dairy-free', vegan: 'Vegan', nut_free: 'Nut-free', no_spice: 'No spice',
+  low_sugar: 'Low sugar', sugar_free: 'Sugar-free', kid_friendly: 'Kid-friendly', caffeine_free: 'Caffeine-free', dairy_free: 'Dairy-free', vegan: 'Vegan', nut_free: 'Nut-free', no_spice: 'No spice',
 };
 export const label = (k: string) => LABELS[k] || k;
 
@@ -86,17 +86,7 @@ export function shapeFor(glass: string): GlassShape {
 }
 
 export const isIndian = (d: Drink) => d.section === 'indian' || /ministryofcurry|harighotra/.test(d.source) ||
-  /chai|lassi|masala|shikanji|nimbu|jaljeera|sharbat|thandai|kadha|haldi|badam|kesar|falooda|filter coffee|chaas|kokum|aam panna|jeera/i.test(d.name);
-
-export function subNotesFor(d: Drink, pantry: Set<string>, ingById: Record<string, Ingredient>) {
-  const out: { needs: string; use: string; note: string }[] = [];
-  for (const id of d.core_ingredients) {
-    if (pantry.has(id) || id === 'water') continue;
-    const s = ingById[id].substitutes.find(x => pantry.has(x.id));
-    if (s) out.push({ needs: id, use: s.id, note: s.note });
-  }
-  return out;
-}
+  /\b(chai|lassi|masala|shikanji|nimbu|jaljeera|sharbat|thandai|kadha|haldi|badam|kesar|falooda|filter (coffee|kaapi)|chaas|kokum|aam panna|jeera|kahwa|sulaimani|chukku kappi)\b/i.test(d.name);
 
 /** Picks a build method for a freshly picked set of ingredients so the generated pour shows distinct layers when it should. */
 export function liveBuild(ids: string[], ingById: Record<string, Ingredient>): 'layered' | 'built' | 'blended' {
@@ -111,5 +101,5 @@ export function liveBuild(ids: string[], ingById: Record<string, Ingredient>): '
 
 /** Dietary filter used for pantry matches. Every chosen flag must hold. */
 export function passesDiet(d: Drink, diet: string[]): boolean {
-  return diet.every(f => ({ low_sugar: d.diet.low_sugar, caffeine_free: d.diet.caffeine_free, dairy_free: d.diet.dairy_free, vegan: d.diet.vegan, nut_free: d.diet.nut_free, no_spice: !d.diet.spicy } as Record<string, boolean>)[f] ?? true);
+  return diet.every(f => ({ low_sugar: d.diet.low_sugar, sugar_free: d.fx.sugarFree, kid_friendly: d.fx.kid, caffeine_free: d.diet.caffeine_free, dairy_free: d.diet.dairy_free, vegan: d.diet.vegan, nut_free: d.diet.nut_free, no_spice: !d.diet.spicy } as Record<string, boolean>)[f] ?? true);
 }
