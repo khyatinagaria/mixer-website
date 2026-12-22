@@ -266,3 +266,8 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
   .print-root { display: block; } .print-root .spec { margin-bottom: 8mm; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .print-root .spec-facts { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 640px) { .top-btns { order: 2; } .top-btns .theme { padding: 6px 10px; } .trainer-bar .btn { padding: 9px 12px; } }
+
+/* ---- the real drink, on its own page ---- */
+.real-look { margin: 0; padding: 18px 14px 12px; border-radius: 16px; background: radial-gradient(circle at 50% 40%, #fffaf0, #e9dac2); display: grid; justify-items: center; gap: 10px; }
+.real-look img { height: 260px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(43, 26, 18, 0.28)); }
+.real-look figcaption { font: 700 0.95rem var(--serif); color: #2b1a12; }

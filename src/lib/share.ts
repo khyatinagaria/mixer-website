@@ -1,13 +1,11 @@
-import { shapeFor } from './helpers';
-import { SHAPES } from './pour';
-
 export type CardView = {
-  name: string; section?: string; color_hex: string; layers: { color_hex: string; ml: number; opacity: number }[];
-  lines: string[]; steps: string[]; glass: string; flavor: number[]; tags?: string[];
+  name: string; section?: string; photo: string; color_hex: string;
+  lines: string[]; steps: string[]; flavor: number[]; tags?: string[];
 };
 
 /** Draws a 1080x1350 card with the full recipe on it. */
-export function recipeCard(v: CardView, night: boolean): HTMLCanvasElement {
+export async function recipeCard(v: CardView, night: boolean): Promise<HTMLCanvasElement> {
+  const [img] = await Promise.all([load(v.photo), document.fonts?.load('800 80px Fraunces').catch(() => null)]);
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!;
   const bg = night ? '#1C120C' : '#F4EBDD', ink = night ? '#F4EBDD' : '#2B1A12', accent = night ? '#E59A3C' : '#D9622B', quiet = night ? '#B9A58F' : '#7A6450';
@@ -16,18 +14,14 @@ export function recipeCard(v: CardView, night: boolean): HTMLCanvasElement {
   const BAND = 470;
   g.fillStyle = v.color_hex; g.fillRect(0, 0, W, BAND);
   g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, W, BAND);
-  // glass: the real shape of this drink's glass, scaled to sit inside the band
-  const sh = SHAPES[shapeFor(v.glass)], top = sh.rim - 8, bot = 318, sc = Math.min(1.35, 400 / (bot - top));
-  g.save(); g.translate(250 - 120 * sc, 35 - top * sc); g.scale(sc, sc);
-  const path = new Path2D(sh.d);
-  g.fillStyle = 'rgba(255,255,255,.16)'; g.fill(path);
-  g.save(); g.clip(path);
-  const total = v.layers.reduce((s, l) => s + l.ml, 0) || 1, levelH = (sh.bottom - sh.rim) * 0.84; let y = sh.bottom + 4;
-  for (const l of v.layers) { const h = (l.ml / total) * levelH; y -= h; g.globalAlpha = Math.max(0.5, l.opacity); g.fillStyle = l.color_hex; g.fillRect(0, y, 240, h + 1); }
-  g.restore(); g.globalAlpha = 1;
-  g.lineWidth = 5 / sc; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(path);
-  if (sh.extra) g.stroke(new Path2D(sh.extra));
-  g.restore();
+  // the real photo of the drink, on a soft light so dark drinks stand out from the band
+  if (img) {
+    const k = Math.min(330 / img.width, 420 / img.height), w = img.width * k, h = img.height * k;
+    const glow = g.createRadialGradient(240, BAND / 2, 20, 240, BAND / 2, 230); glow.addColorStop(0, 'rgba(255,250,240,.6)'); glow.addColorStop(1, 'rgba(255,250,240,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, 470, BAND);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; g.shadowOffsetY = 12; g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 240 - w / 2, (BAND - h) / 2, w, h); g.restore();
+  }
   // title: shrink until the longest word fits and it takes at most 3 lines
   const TX = 450, TW = W - TX - 50, title = v.name.toUpperCase();
   let fs = 84; g.fillStyle = '#FFF8EC'; g.textAlign = 'left';
@@ -46,11 +40,11 @@ export function recipeCard(v: CardView, night: boolean): HTMLCanvasElement {
   ax.forEach((a, i) => { g.fillStyle = ink; g.font = '500 26px "DM Sans", Arial, sans-serif'; g.fillText(a, bx, by + 30);
     g.fillStyle = night ? '#3A2618' : '#E6D6BE'; g.fillRect(bx + 130, by + 10, 270, 26); g.fillStyle = accent; g.fillRect(bx + 130, by + 10, 270 * Math.min(1, v.flavor[i] / mx), 26); by += 52; });
   // steps
-  let sy = Math.max(990, yy + 66); g.fillStyle = accent; g.font = '700 26px "DM Sans", Arial, sans-serif'; g.fillText('HOW TO MAKE IT', 80, sy);
+  let sy = Math.max(900, yy + 66); g.fillStyle = accent; g.font = '700 26px "DM Sans", Arial, sans-serif'; g.fillText('HOW TO MAKE IT', 80, sy);
   g.fillStyle = ink;
   const steps = v.steps.slice(0, 5), room = H - 90 - (sy + 20);
   let sf = 30; // shrink the method text until every step fits above the footer
-  for (; sf > 20; sf -= 2) {
+  for (; sf > 14; sf -= 1) {
     g.font = `500 ${sf}px "DM Sans", Arial, sans-serif`;
     const n = steps.reduce((t, s, i) => t + lines(g, `${i + 1}. ${s}`, 920).length, 0);
     if (n * (sf + 10) + steps.length * 10 <= room) break;
