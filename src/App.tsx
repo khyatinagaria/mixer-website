@@ -126,7 +126,7 @@ export default function App() {
                 <Filters tax={lab.tax} f={f} set={setF} reset={() => setF(freshFilters())} />
               </Sheet>
               {drink && <div className="col-stage">
-                <Stage lab={lab} drink={drink} pantry={pantry} diet={f.diet} night={night} units={units} setUnits={setUnits} close={() => setOpenId(null)}
+                <Stage lab={lab} drink={drink} pantry={pantry} diet={f.diet} units={units} setUnits={setUnits} close={() => setOpenId(null)}
                   fav={favs.includes(drink.id)} toggleFav={() => actions.toggleFav(drink.id)} onList={actions.onList} addToList={actions.addToList} />
               </div>}
               <div className="col-results">

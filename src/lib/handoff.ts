@@ -1,12 +1,12 @@
 /**
  * Browsers built into apps (Instagram, Facebook and other Android web views) cannot save files.
- * There the share and spec dialogs offer a link that opens the same card in a real browser instead.
+ * There the spec card offers a link that opens the same card in a real browser instead.
  */
 const UA = navigator.userAgent;
 export const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|; wv\)/.test(UA);
 export const ANDROID = /Android/i.test(UA);
 
-export type Handoff = { open?: 'share' | 'spec'; drink?: string; cards?: string[]; swap?: string[]; format?: string };
+export type Handoff = { open?: 'spec'; drink?: string; cards?: string[]; swap?: string[] };
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : undefined);
 const SETTINGS = ['lang', 'units', 'night'] as const;
 const VALID: Record<(typeof SETTINGS)[number], unknown[]> = { lang: ['en', 'hi'], units: ['ml', 'spoons'], night: [true, false] };
@@ -14,13 +14,13 @@ const VALID: Record<(typeof SETTINGS)[number], unknown[]> = { lang: ['en', 'hi']
 /** Reads ?open=... once at startup, carries the settings over, and cleans the address bar. */
 function readHandoff(): Handoff {
   const q = new URLSearchParams(location.search), open = q.get('open');
-  if (open !== 'share' && open !== 'spec') return {};
+  if (open !== 'spec') return {};
   const drink = q.get('drink') || undefined;
   try {
     for (const k of SETTINGS) { const v = VALID[k].find(x => String(x) === q.get(k)); if (v !== undefined) localStorage.setItem('zpl-' + k, JSON.stringify(v)); }
     history.replaceState(null, '', location.pathname + (drink ? '#drink=' + encodeURIComponent(drink) : ''));
   } catch { /* private mode */ }
-  return { open, drink, cards: list(q.get('cards')), swap: list(q.get('swap')), format: q.get('format') || undefined };
+  return { open, drink, cards: list(q.get('cards')), swap: list(q.get('swap')) };
 }
 export const handoff = readHandoff();
 
