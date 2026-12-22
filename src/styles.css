@@ -236,9 +236,13 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 @media (max-width: 640px) { .top-btns { order: 2; } .top-btns .theme { padding: 6px 10px; } .trainer-bar .btn { padding: 9px 12px; } }
 
 /* ---- the real drink, on its own page ---- */
-.real-look { margin: 0; padding: 18px 14px 12px; border-radius: 16px; background: radial-gradient(circle at 50% 40%, #fffaf0, #e9dac2); display: grid; justify-items: center; gap: 10px; }
-.real-look img { height: 260px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(43, 26, 18, 0.28)); }
-.real-look figcaption { font: 700 0.95rem var(--serif); color: #2b1a12; }
+.drink-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title photo' 'rest photo'; grid-template-rows: auto 1fr; gap: 10px 16px; } .drink-head:not(:has(.real-look)) { grid-template-areas: 'title title' 'rest rest'; }
+.head-title { grid-area: title; display: grid; gap: 8px; align-content: start; } .head-rest { grid-area: rest; display: grid; gap: 10px; align-content: start; }
+.real-look { grid-area: photo; align-self: start; width: 158px; margin: 0; padding: 12px 8px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #fffaf0, #e9dac2); display: grid; justify-items: center; }
+.real-look img { height: 136px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 9px rgba(43, 26, 18, 0.28)); }
+@media (max-width: 640px) {
+  .drink-head { grid-template-areas: 'title photo' 'rest rest'; column-gap: 12px; } .real-look { width: 112px; padding: 8px 6px; } .real-look img { height: 92px; }   .drink-head .drink-name { font-size: clamp(1.15rem, 5.6vw, 1.6rem) !important; overflow-wrap: anywhere; }
+}
 
 /* ---- foldable sections in the left column ---- */
 .folds { display: grid; gap: 6px; margin-top: 10px; } .folds[hidden] { display: none; } .search + .chips { margin-top: 10px; }
