@@ -448,6 +448,14 @@ const VS: Record<string, VSpec> = {
   teapot: { d: 'M64 252 C64 196 176 196 176 252 C176 296 158 304 120 304 C82 304 64 296 64 252 Z', top: 214, bot: 302, l: 68, r: 172, heat: false },
 };
 const spec = (v: string) => VS[v] || VS.bowl;
+/** what the camera has to fit for a step: its highest fixed point and the middle of the scene */
+export function kitchenFrame(k: { vessel: string; act: string }): { top: number; cx: number } {
+  if (k.act === 'cut') return { top: 250, cx: 120 };
+  if (k.act === 'chill') return { top: fridgeTop(k.vessel) + 58, cx: 120 };
+  return { top: k.vessel === 'blender' ? 104 : spec(k.vessel).top, cx: k.vessel === 'pan' ? 108 : 120 };
+}
+/** the fridge is only as tall as the vessel standing in it needs */
+const fridgeTop = (v: string) => 304 - (306 - (v === 'blender' ? 92 : spec(v).top - 6)) * 0.78 - 44;
 
 /** contents part-way through a step */
 function contentsAt(k: Kit, u: number): Contents {
@@ -558,9 +566,9 @@ function ribbon(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, w: num
 }
 
 /** the source vessel, small and tilted, pouring into the centre one */
-function drawPourer(ctx: Ctx, v: string, c: Contents, u: number, t: number, ink: string, glassBg: string, target: { x: number; y: number }) {
+function drawPourer(ctx: Ctx, v: string, c: Contents, u: number, t: number, ink: string, glassBg: string, ceil: number, target: { x: number; y: number }) {
   const enter = easeIO(clamp(u / 0.25)), exit = easeIO(clamp((u - 0.8) / 0.2)), pose = enter * (1 - exit);
-  const tilt = 1.15 * pose, x = lerp(330, 196, easeOut(pose)), y = lerp(-80, -20, easeOut(pose));
+  const tilt = 1.15 * pose, x = lerp(330, 196, easeOut(pose)), y = lerp(ceil - 30, ceil + 34, easeOut(pose));
   const p = clamp((u - 0.25) / 0.55);
   ctx.save(); ctx.globalAlpha = clamp(pose * 1.6); ctx.translate(x, y); ctx.rotate(-tilt); ctx.scale(0.42, 0.42); ctx.translate(-120, -spec(v).top);
   drawVessel(ctx, v, { ...c, level: c.level * (1 - p * 0.9), hot: 0 }, t, u, ink, glassBg, {});
@@ -570,7 +578,7 @@ function drawPourer(ctx: Ctx, v: string, c: Contents, u: number, t: number, ink:
   ribbon(ctx, lip.x, lip.y, target.x, target.y, 6, c.color, head, tail, t);
 }
 
-function drawClock(ctx: Ctx, txt: string, u: number, ink: string, x = -8, y = -70) {
+function drawClock(ctx: Ctx, txt: string, u: number, ink: string, x: number, y: number) {
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = 'rgba(255,253,248,.92)'; ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(14, 14, 14, 0, 7); ctx.fill(); ctx.stroke();
   const a = -Math.PI / 2 + u * Math.PI * 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(14, 14); ctx.lineTo(14 + Math.cos(a) * 10, 14 + Math.sin(a) * 10); ctx.stroke();
@@ -581,22 +589,22 @@ function drawClock(ctx: Ctx, txt: string, u: number, ink: string, x = -8, y = -7
   ctx.restore();
 }
 
-function drawFridge(ctx: Ctx, open: number, u: number, ink: string, inner: () => void, t: number) {
+function drawFridge(ctx: Ctx, ft: number, open: number, u: number, ink: string, inner: () => void, t: number) {
   ctx.save();
-  ctx.fillStyle = '#dfe7ec'; ctx.strokeStyle = ink; ctx.lineWidth = 3; rr(ctx, 22, -56, 196, 368, 14); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f7fbfd'; rr(ctx, 32, -46, 176, 348, 8); ctx.fill();
-  const glow = ctx.createRadialGradient(120, -30, 4, 120, -30, 220); glow.addColorStop(0, 'rgba(255,250,215,.55)'); glow.addColorStop(1, 'rgba(255,250,215,0)'); ctx.fillStyle = glow; ctx.fillRect(32, -46, 176, 348);
-  ctx.strokeStyle = 'rgba(120,150,170,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(34, 60); ctx.lineTo(206, 60); ctx.stroke();
+  ctx.fillStyle = '#dfe7ec'; ctx.strokeStyle = ink; ctx.lineWidth = 3; rr(ctx, 22, ft, 196, 312 - ft, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f7fbfd'; rr(ctx, 32, ft + 10, 176, 292 - ft, 8); ctx.fill();
+  const glow = ctx.createRadialGradient(120, ft + 26, 4, 120, ft + 26, 220); glow.addColorStop(0, 'rgba(255,250,215,.55)'); glow.addColorStop(1, 'rgba(255,250,215,0)'); ctx.fillStyle = glow; ctx.fillRect(32, ft + 10, 176, 292 - ft);
+  ctx.strokeStyle = 'rgba(120,150,170,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(34, ft + 30); ctx.lineTo(206, ft + 30); ctx.stroke();
   ctx.restore();
   ctx.save(); ctx.translate(120, 304); ctx.scale(0.78, 0.78); ctx.translate(-120, -306); inner(); ctx.restore();
   // frost sparkle while closed
   const shut = 1 - open;
   if (shut > 0.02) {
     const w = 176 * shut;
-    ctx.save(); ctx.fillStyle = '#e8eff3'; ctx.strokeStyle = ink; ctx.lineWidth = 3; rr(ctx, 32, -46, Math.max(6, w), 348, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#b8c4cc'; rr(ctx, 32 + Math.max(6, w) - 16, 40, 7, 90, 3); ctx.fill();
+    ctx.save(); ctx.fillStyle = '#e8eff3'; ctx.strokeStyle = ink; ctx.lineWidth = 3; rr(ctx, 32, ft + 10, Math.max(6, w), 292 - ft, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b8c4cc'; rr(ctx, 32 + Math.max(6, w) - 16, (ft + 312) / 2 - 32, 7, 64, 3); ctx.fill();
     if (shut > 0.9) {
-      ctx.strokeStyle = '#7fb7e0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.translate(120, 170); ctx.rotate(t * 0.4);
+      ctx.strokeStyle = '#7fb7e0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.translate(120, (ft + 312) / 2); ctx.rotate(t * 0.4);
       for (let k = 0; k < 6; k++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -26); ctx.moveTo(0, -16); ctx.lineTo(-7, -23); ctx.moveTo(0, -16); ctx.lineTo(7, -23); ctx.stroke(); }
     }
     ctx.restore();
@@ -629,8 +637,9 @@ function drawBoard(ctx: Ctx, things: Thing[], u: number, t: number, ink: string)
   void t;
 }
 
-/** draw the kitchen for one step; `slide` moves the whole scene (used for the hand-over to the glass) */
-export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: string, glassBg: string, prev?: KStep) {
+/** draw the kitchen for one step; `view` is the top left corner of what the camera shows, so falling and pouring things start there */
+export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: string, glassBg: string, view: { left: number; top: number }, prev?: KStep) {
+  const ceil = view.top;
   const k = st.kit, act = k.act;
   if (act === 'cut') { drawBoard(ctx, k.adds, u, t, ink); return; }
   const c = contentsAt(k, u), s = spec(k.vessel);
@@ -648,7 +657,7 @@ export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: stri
 
   if (act === 'chill') {
     const open = 1 - easeIO(clamp((u - 0.12) / 0.18)) + easeIO(clamp((u - 0.72) / 0.18));
-    drawFridge(ctx, clamp(open), u, ink, () => drawVessel(ctx, k.vessel, c, t, u, ink, glassBg, {}), t);
+    drawFridge(ctx, fridgeTop(k.vessel), clamp(open), u, ink, () => drawVessel(ctx, k.vessel, c, t, u, ink, glassBg, {}), t);
   } else if (act === 'strain' && k.src) {
     // centre: the receiving vessel with a sieve on its rim; the batch pours in from the top right
     const src = k.src, inP = clamp((u - 0.25) / 0.55);
@@ -665,10 +674,10 @@ export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: stri
     // drips under the sieve
     if (inP > 0 && inP < 1) { ctx.fillStyle = css(src.color, 0.9); for (let j = 0; j < 4; j++) { const ph = (t * 2.2 + j * 0.25) % 1; ctx.beginPath(); ctx.arc(116 + j * 3, lerp(sy + 24, Math.max(sy + 26, s.bot - k.after.level * (s.bot - s.top)), ph), 1.8, 0, 7); ctx.fill(); } }
     ctx.restore();
-    drawPourer(ctx, k.from || 'bowl', src, u, t, ink, glassBg, { x: 128, y: sy + 6 });
+    drawPourer(ctx, k.from || 'bowl', src, u, t, ink, glassBg, ceil, { x: 128, y: sy + 6 });
   } else {
     drawVessel(ctx, k.vessel, c, t, u, ink, glassBg, opts);
-    if (k.from && k.src) drawPourer(ctx, k.from, k.src, act === 'blend' ? clamp(u / 0.5) : u, t, ink, glassBg, { x: 122, y: surfY });
+    if (k.from && k.src) drawPourer(ctx, k.from, k.src, act === 'blend' ? clamp(u / 0.5) : u, t, ink, glassBg, ceil, { x: 122, y: surfY });
     // things going in
     const adds = act === 'pour' && k.from ? [] : k.adds;
     const n = adds.length;
@@ -677,7 +686,7 @@ export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: stri
       if (th.type === 'bits' || th.type === 'ice') {
         for (let p = 0; p < (th.type === 'ice' ? 3 : 5); p++) {
           const q = (u - d0 - p * 0.035) / win; if (q <= 0 || q >= 1) continue;
-          const x = 120 + (p - 2) * 16 + (j % 3 - 1) * 8, y = lerp(-60, surfY - 2, easeIn(q));
+          const x = 120 + (p - 2) * 16 + (j % 3 - 1) * 8, y = lerp(ceil - 10, surfY - 2, easeIn(q));
           ctx.save(); ctx.translate(x, y); ctx.rotate(q * 4 + p);
           if (th.type === 'ice') { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.strokeStyle = 'rgba(150,200,230,.9)'; ctx.lineWidth = 1.4; rr(ctx, -9, -9, 18, 18, 4); ctx.fill(); ctx.stroke(); }
           else { ctx.fillStyle = css(th.color); ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 2, 0, 0, 7); ctx.fill(); }
@@ -686,16 +695,16 @@ export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: stri
       } else if (th.type === 'powder') {
         const q = (u - d0) / (win + 0.1); if (q <= 0 || q >= 1) return;
         const pose = Math.sin(Math.PI * q);
-        ctx.save(); ctx.translate(150 + j * 4, -10); ctx.rotate(-0.9 * pose); ctx.globalAlpha = clamp(pose * 2);
+        ctx.save(); ctx.translate(150 + j * 4, ceil + 34); ctx.rotate(-0.5 * pose); ctx.globalAlpha = clamp(pose * 2);
         ctx.fillStyle = '#d6d6d6'; ctx.strokeStyle = ink; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(0, 0, 13, 5.5, 0, 0, 7); ctx.fill(); ctx.stroke();
         ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(12, -1); ctx.lineTo(60, -14); ctx.stroke(); ctx.restore();
         ctx.fillStyle = th.op > 0 ? css(th.color) : 'rgba(255,255,255,.95)';
-        for (let p = 0; p < 14; p++) { const ph = (q * 2.4 + hash(p + j * 20)) % 1; if (q < 0.25) continue; ctx.beginPath(); ctx.arc(140 + hash(p + 3) * 14, lerp(-4, surfY, ph), 1.3, 0, 7); ctx.fill(); }
+        for (let p = 0; p < 14; p++) { const ph = (q * 2.4 + hash(p + j * 20)) % 1; if (q < 0.25) continue; ctx.beginPath(); ctx.arc(140 + hash(p + 3) * 14, lerp(ceil + 40, surfY, ph), 1.3, 0, 7); ctx.fill(); }
       } else {
         // a measuring cup pours it in
         const q = clamp((u - d0) / (win + 0.25)); if (q <= 0 || q >= 1) return;
         const pose = easeIO(clamp(q / 0.25)) * (1 - easeIO(clamp((q - 0.8) / 0.2)));
-        const x = lerp(300, 178, easeOut(pose)), y = lerp(-90, -40, easeOut(pose)), tilt = 1.2 * pose;
+        const x = lerp(300, 178, easeOut(pose)), y = lerp(ceil - 10, ceil + 42, easeOut(pose)), tilt = 1.2 * pose;
         ctx.save(); ctx.globalAlpha = clamp(pose * 1.8); ctx.translate(x, y); ctx.rotate(-tilt);
         ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -4); ctx.lineTo(0, 0); ctx.lineTo(34, 0); ctx.lineTo(32, 36); ctx.lineTo(2, 36); ctx.closePath(); ctx.fill();
         ctx.save(); ctx.clip(); ctx.rotate(tilt); ctx.fillStyle = css(th.color, Math.max(0.5, th.op)); ctx.fillRect(-40, 8 + q * 20, 90, 60); ctx.restore(); ctx.stroke();
@@ -709,7 +718,7 @@ export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: stri
     if (act === 'stir' || act === 'whisk' || act === 'taste') {
       const a = t * (act === 'whisk' ? 16 : 8), dip = act === 'taste' ? Math.sin(Math.PI * clamp((u - 0.2) / 0.6)) : 1;
       const bx = 120 + Math.cos(a) * 22 * pose * (act === 'taste' ? 0 : 1), by = lerp(s.top - 40, Math.min(s.bot - 10, surfY + 16), dip * pose);
-      const tx = 150 + (1 - pose) * 70, ty = s.top - 90 - (1 - pose) * 40;
+      const tx = 150 + (1 - pose) * 70, ty = s.top - 58 - (1 - pose) * 40;
       ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx, by); ctx.stroke();
       ctx.strokeStyle = act === 'whisk' ? '#c9c9c9' : '#d9d9d9'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx, by); ctx.stroke();
       if (act === 'whisk') { ctx.strokeStyle = '#b9b9b9'; ctx.lineWidth = 1.5; for (const w of [4, 8]) { ctx.beginPath(); ctx.ellipse(bx, by + 6, w, 11, Math.cos(a) * 0.3, 0, 7); ctx.stroke(); } }
@@ -725,10 +734,10 @@ export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: stri
     }
     if (act === 'squeeze') {
       const q = clamp((u - 0.1) / 0.8), sq = Math.sin(q * Math.PI * 4) * 0.5 + 0.5;
-      ctx.save(); ctx.globalAlpha = pose; ctx.translate(120, s.top - 50); ctx.scale(1 + 0.15 * sq, 1 - 0.25 * sq);
+      ctx.save(); ctx.globalAlpha = pose; ctx.translate(120, s.top - 34); ctx.scale(1 + 0.15 * sq, 1 - 0.25 * sq);
       ctx.fillStyle = '#F6E05E'; ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 22, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#FFF3A6'; ctx.beginPath(); ctx.arc(0, 0, 17, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.restore();
-      ctx.fillStyle = 'rgba(246,224,94,.9)'; for (let p = 0; p < 6; p++) { const ph = (t * 1.8 + p / 6) % 1; if (q <= 0 || q >= 1) break; ctx.beginPath(); ctx.arc(112 + p * 3, lerp(s.top - 44, surfY, ph), 1.8, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(246,224,94,.9)'; for (let p = 0; p < 6; p++) { const ph = (t * 1.8 + p / 6) % 1; if (q <= 0 || q >= 1) break; ctx.beginPath(); ctx.arc(112 + p * 3, lerp(s.top - 28, surfY, ph), 1.8, 0, 7); ctx.fill(); }
     }
     if (act === 'steep' && c.bits.length) { // tea bag string and tag
       ctx.save(); ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(150, surfY + 6); ctx.quadraticCurveTo(170, s.top - 20, 182, s.top - 34); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = '#f2e6c9'; rr(ctx, 176, s.top - 48, 18, 14, 2); ctx.fill(); ctx.stroke(); ctx.restore();
@@ -737,5 +746,5 @@ export function drawKitchen(ctx: Ctx, st: KStep, u: number, t: number, ink: stri
   ctx.restore();
   // a timer for anything that takes real time
   const timer = k.timer || (act === 'chill' ? (/serv/i.test(st.label) ? 'until serving' : 'until cold') : act === 'cool' ? 'cool down' : '');
-  if (timer && act !== 'serve') { const a = easeOut(clamp(u / 0.15)) * (1 - easeIn(clamp((u - 0.92) / 0.08))); ctx.save(); ctx.globalAlpha = a; drawClock(ctx, timer, u, ink); ctx.restore(); }
+  if (timer && act !== 'serve') { const a = easeOut(clamp(u / 0.15)) * (1 - easeIn(clamp((u - 0.92) / 0.08))); ctx.save(); ctx.globalAlpha = a; drawClock(ctx, timer, u, ink, view.left + 6, ceil + 6); ctx.restore(); }
 }

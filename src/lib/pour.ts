@@ -9,7 +9,7 @@
 // (the stream detaches and the surface keeps rippling), squash and stretch (ice cubes, scoop), arcs (ballistic
 // stream, spoon circles), slow-in/slow-out (cubic easing), secondary action (ripples, splash, bubbles, steam).
 import { GLASS_ML, shapeFor, type GlassShape } from './helpers';
-import { drawKitchen, drawVessel, type KStep } from './kitchen';
+import { drawKitchen, drawVessel, kitchenFrame, type KStep } from './kitchen';
 
 export const SHAPES: Record<GlassShape, { d: string; rim: number; bottom: number; extra: string }> = {
   tall: { d: 'M62 40 L178 40 L170 300 Q120 314 70 300 Z', rim: 40, bottom: 306, extra: '' },
@@ -58,8 +58,14 @@ const css = (c: number[], a = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])
 const mixc = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
 function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// canvas layout: the glass keeps its 240x340 design space, drawn at (OX, OY) with room above/right for vessels
-export const CANVAS_W = 300, CANVAS_H = 430, OX = 30, OY = 92;
+// canvas layout: the glass keeps its 240x340 design space. A camera frames each step, so a short cup or a pan is
+// drawn larger and a tall glass smaller, and every drink fills the same compact stage without an empty band on top.
+export const CANVAS_W = 360, CANVAS_H = 280;
+const VESSEL_LIFT = 24, VESSEL_SCALE = 0.8; // height of a pouring spout above the rim, and the size of the vessel
+const HEAD = 66, FLOOR = 321, MAX_ZOOM = 1.45; // room kept above a rim for whatever is pouring; bottom edge of the scene
+type Cam = { s: number; cx: number };
+const frameFor = (rim: number, cx: number): Cam => ({ s: Math.min(MAX_ZOOM, CANVAS_H / (FLOOR - rim + HEAD)), cx });
+const mixCam = (a: Cam, b: Cam, q: number): Cam => ({ s: lerp(a.s, b.s, q), cx: lerp(a.cx, b.cx, q) });
 const PAUSE_END = 0.7; // seconds of "ready" hold before the idle loop
 
 type P = { ct: string; k: string; x: number; y: number; vx: number; vy: number; life: number; max: number; r: number; c: number[]; ph: number };
@@ -356,7 +362,7 @@ export class PourPlayer {
       if (st.strained) kind = 'tin'; else if (st.blendedPour) kind = 'jar'; else if (st.flow === 'fizz') kind = 'bottle'; else if (role === 'syrup') kind = 'bottle'; else if (role === 'coffee') kind = 'shot';
       const enter = easeIO(clamp(u / 0.22)), exit = easeIO(clamp((u - 0.8) / 0.2));
       const pose = enter * (1 - exit);
-      const px = this.cx + (kind === 'shot' ? 22 : kind === 'tin' ? 12 : 30), py = this.rimY - 30 - (kind === 'jug' || kind === 'jar' || kind === 'tin' ? 4 : 0);
+      const px = this.cx + (kind === 'shot' ? 22 : kind === 'tin' ? 12 : 30), py = this.rimY - VESSEL_LIFT;
       const p = clamp((u - 0.22) / 0.58);
       const tilt = (kind === 'shot' ? 1.45 : 1.1 + 0.28 * p) * pose;
       const x = lerp(px + 130, px, easeOut(pose)), y = lerp(py - 40, py, easeOut(pose));
@@ -450,11 +456,30 @@ export class PourPlayer {
     if (name === 'shaker') {
       if (q >= 1) return { show: false, dx: 0, dy: 0, rot: 0, cap: 0 };
       const pose = easeIO(clamp(q / 0.14)) * (1 - easeIO(clamp((q - 0.7) / 0.12)));
-      const out = easeIn(clamp((q - 0.78) / 0.22)) * 190; // the shaker slides off to the right while the glass slides in
+      const out = easeIn(clamp((q - 0.78) / 0.22)) * 280; // the shaker slides off to the right while the glass slides in
       return { show: true, dx: Math.sin(t * 38) * 5 * pose + out, dy: -34 * pose, rot: Math.sin(t * 38 + 1) * 0.09 * pose, cap: q > 0 ? easeOut(clamp(q / 0.1)) : 0 };
     }
     const g = clamp((q - 0.72) / 0.28);
-    return { show: q >= 0.72, dx: -(1 - easeOut(g)) * 190, dy: 0, rot: 0, cap: 0 };
+    return { show: q >= 0.72, dx: -(1 - easeOut(g)) * 280, dy: 0, rot: 0, cap: 0 };
+  }
+
+  /** how one step is framed at its end */
+  private stepCam(j: number): Cam {
+    const st = this.steps[j], k = st && st.kind === 'prep' ? (st as KStep).kit : undefined;
+    if (k && k.act !== 'serve') { const f = kitchenFrame(k); return frameFor(f.top, f.cx); }
+    // until it has been shaken, the shaker stands where the glass will be
+    const inShaker = this.ctrs.shaker && j >= 0 && j < this.steps.findIndex(x => x.kind === 'shake');
+    return frameFor((inShaker ? this.ctrs.shaker : this.ctrs.glass).shape.rim, 120);
+  }
+  /** top left corner of what a camera shows, in the glass's own coordinates */
+  private viewOf(c: Cam) { return { left: c.cx - CANVAS_W / 2 / c.s, top: FLOOR - CANVAS_H / c.s }; }
+  private cameraAt(t: number): Cam {
+    if (!this.steps.length) return this.stepCam(0);
+    const j = Math.max(0, this.stepIndexAt(t)), st = this.steps[j], el = t - this.starts[j], cam = this.stepCam(j);
+    if (st.kind === 'shake' && this.ctrs.shaker) return mixCam(frameFor(this.ctrs.shaker.shape.rim - 12, 120), this.stepCam(j + 1 < this.steps.length ? j + 1 : -1), easeIO(clamp((el / st.dur - 0.7) / 0.3)));
+    if (!j) return cam;
+    const prev = this.steps[j - 1].kind === 'shake' && this.ctrs.shaker ? cam : this.stepCam(j - 1);
+    return mixCam(prev, cam, easeIO(clamp(el / (st.dur * (st.kind === 'prep' && (st as KStep).kit.act === 'serve' ? 0.7 : 0.2)))));
   }
 
   private draw() {
@@ -462,8 +487,8 @@ export class PourPlayer {
     const sx = canvas.width / CANVAS_W;
     ctx.setTransform(sx, 0, 0, sx, 0, 0);
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-    ctx.save(); ctx.translate(OX, OY);
-    const t = this.t;
+    const t = this.t, cam = this.cameraAt(t);
+    ctx.save(); ctx.translate(CANVAS_W / 2, CANVAS_H); ctx.scale(cam.s, cam.s); ctx.translate(-cam.cx, -FLOOR);
     if (this.kitchenEnd > 0 && t < this.kitchenEnd) { this.drawKitchenPart(t); ctx.restore(); return; }
     for (const name of Object.keys(this.ctrs)) {
       const pose = this.ctrPose(name, t); if (!pose.show) continue;
@@ -476,7 +501,7 @@ export class PourPlayer {
     this.useCtr('glass');
     this.drawVessels(this.surf(t, this.layersAt(t)), t);
     ctx.restore();
-    if (!this.steps.length) { ctx.fillStyle = this.colors.quiet; ctx.font = '700 13px "DM Sans", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Tap an ingredient', OX + 120, OY + 190); }
+    if (!this.steps.length) { ctx.fillStyle = this.colors.quiet; ctx.font = '700 13px "DM Sans", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Tap an ingredient', CANVAS_W / 2, CANVAS_H * 0.7); }
   }
 
   /** the recipe's preparation, then a hand-over where the kitchen vessel slides out and the glass slides in */
@@ -484,7 +509,7 @@ export class PourPlayer {
     const { ctx } = this;
     const j = Math.max(0, this.stepIndexAt(t)), st = this.steps[j] as KStep, u = clamp((t - this.starts[j]) / st.dur);
     const prev = j > 0 ? (this.steps[j - 1] as KStep) : undefined;
-    if (st.kit.act !== 'serve') { drawKitchen(ctx, st, u, t, this.colors.ink, this.colors.glass, prev && prev.kind === 'prep' ? prev : undefined); return; }
+    if (st.kit.act !== 'serve') { drawKitchen(ctx, st, u, t, this.colors.ink, this.colors.glass, this.viewOf(this.stepCam(j)), prev && prev.kind === 'prep' ? prev : undefined); return; }
     const out = easeIO(clamp(u / 0.7)), inn = easeOut(clamp((u - 0.3) / 0.7));
     ctx.save(); ctx.translate(-out * 280, 0); ctx.globalAlpha = 1 - out * 0.6;
     drawVessel(ctx, st.kit.vessel, { ...st.kit.after, hot: 0 }, t, u, this.colors.ink, this.colors.glass, {});
@@ -756,7 +781,7 @@ export class PourPlayer {
   private drawVessels(top: number, t: number) {
     const { ctx } = this;
     const v = this.vesselAt(t);
-    if (v) { const hc = this.ctrs[v.into] || this.ctrs.glass; const home = Math.hypot(v.x - (hc.cx + 30), v.y - (hc.rimY - 34)); ctx.save(); ctx.globalAlpha = clamp(1.35 - home / 70); this.drawVessel(v); ctx.restore(); }
+    if (v) { const hc = this.ctrs[v.into] || this.ctrs.glass; const home = Math.hypot(v.x - (hc.cx + 30), v.y - (hc.rimY - VESSEL_LIFT)); ctx.save(); ctx.globalAlpha = clamp(1.35 - home / 70); this.drawVessel(v); ctx.restore(); }
     // stationary appliances
     this.steps.forEach((st, j) => {
       const u = (t - this.starts[j]) / st.dur; if (u < 0 || u > 1) return;
@@ -768,14 +793,14 @@ export class PourPlayer {
         ctx.restore();
       }
       if (st.kind === 'blend') {
-        const x = this.cx + 70 + (1 - pose) * 90, y = this.rimY - 60, jig = Math.sin(t * 60) * 1.2 * pose;
+        const x = this.cx + 70 + (1 - pose) * 90, y = this.rimY - 46, jig = Math.sin(t * 60) * 1.2 * pose;
         ctx.save(); ctx.translate(x + jig - 8, y - 14); ctx.scale(1.3, 1.3);
         ctx.fillStyle = '#4a3a33'; ctx.strokeStyle = this.colors.ink; ctx.lineWidth = 1.8; ctx.beginPath(); (ctx as any).roundRect(-26, 52, 52, 18, 5); ctx.fill(); ctx.stroke();
         this.jarBody(0, 0, rgb(st.color || '#ccc'), 0.6, t);
         ctx.restore();
       }
       if (st.kind === 'whisk') {
-        const x = 52 + (1 - pose) * -90, y = 16;
+        const x = 52 + (1 - pose) * -90, y = this.rimY - 30;
         ctx.save(); ctx.translate(x, y);
         const col = rgb(st.color || '#8cb36b');
         ctx.fillStyle = '#f4efe6'; ctx.strokeStyle = this.colors.ink; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.quadraticCurveTo(0, 56, 34, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -850,7 +875,7 @@ export class PourPlayer {
   // ---------- vessels ----------
   private drawVessel(v: Vessel) {
     const { ctx } = this;
-    ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(v.angle);
+    ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(v.angle); ctx.scale(VESSEL_SCALE, VESSEL_SCALE);
     ctx.lineWidth = 2; ctx.strokeStyle = this.colors.ink; ctx.lineJoin = 'round';
     const liquid = (w: number, h: number, ox: number, oy: number) => { // liquid stays level while the body tilts
       ctx.save(); ctx.clip();
