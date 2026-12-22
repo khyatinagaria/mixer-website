@@ -1,59 +1,55 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IN_APP } from '../lib/handoff';
-import type { Drink, Lab } from '../lib/data';
-import { formatAmount } from '../lib/helpers';
+import type { Lab } from '../lib/data';
 import { useLang } from '../lib/i18n';
-import { glassLabel, glassSize, ratios, SERVE_TEMP } from '../lib/spec';
+import { specView, type SpecDrink } from '../lib/spec';
+import { saveFile, specCard, toFile, type SpecView } from '../lib/share';
 import DrinkPic from './DrinkPic';
 import Modal from './Modal';
 import OpenInBrowser from './OpenInBrowser';
 
-export type SpecDrink = { drink: Drink; ingredients: Drink['ingredients']; steps: string[] };
-
-function SpecCard({ lab, s }: { lab: Lab; s: SpecDrink }) {
-  const { t, ing, drink, lang } = useLang();
-  const d = s.drink, r = ratios(s.ingredients, lab.ingById), by = Object.fromEntries(r.map(x => [x.id, x]));
-  const temp = SERVE_TEMP[d.temp] || SERVE_TEMP.cold;
-  const poured = Math.round(s.ingredients.reduce((n, i) => n + i.ml_equiv, 0));
+function SpecCard({ id, v }: { id: string; v: SpecView }) {
   return (
     <article className="spec">
       <header>
-        <div><p className="kicker">{t(d.section_label)}</p><h3>{drink(d)}</h3>{lang === 'hi' && drink(d) !== d.name && <p className="muted">{d.name}</p>}</div>
-        <DrinkPic id={d.id} className="spec-pic" />
+        <div><p className="kicker">{v.kicker}</p><h3>{v.name}</h3>{v.under && <p className="muted">{v.under}</p>}</div>
+        <DrinkPic id={id} className="spec-pic" />
       </header>
-      <dl className="spec-facts">
-        <div><dt>{t('Glass')}</dt><dd>{glassLabel(d)}</dd></div>
-        <div><dt>{t('Glass size')}</dt><dd>{glassSize(d, poured)}</dd></div>
-        <div><dt>{t('Serving temperature')}</dt><dd>{t(temp.en)}, {temp.range}</dd></div>
-        <div><dt>{t('Method')}</dt><dd>{d.build}</dd></div>
-        <div><dt>{t('Garnish')}</dt><dd>{d.garnish || t('None')}</dd></div>
-        <div><dt>{t('Makes')}</dt><dd>~{poured} ml</dd></div>
-      </dl>
+      <dl className="spec-facts">{v.facts.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
       <table>
-        <thead><tr><th>{t('Ingredients')}</th><th>ml</th><th>{t('Ratio')}</th><th>%</th></tr></thead>
+        <thead><tr>{v.head.map(h => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>
-          {s.ingredients.map(i => <tr key={i.id}><td>{ing(lab.ingById[i.id])}</td><td>{formatAmount(i, 'ml')}</td><td>{by[i.id] ? by[i.id].parts : ''}</td><td>{by[i.id] ? Math.round(by[i.id].share * 100) : ''}</td></tr>)}
-          {d.fx.needs.map(x => <tr key={x}><td colSpan={4}>+ {x}</td></tr>)}
+          {v.rows.map((r, i) => <tr key={i}>{r.map((x, n) => <td key={n}>{x}</td>)}</tr>)}
+          {v.needs.map(x => <tr key={x}><td colSpan={4}>+ {x}</td></tr>)}
         </tbody>
       </table>
-      <ol>{s.steps.map((x, i) => <li key={i}>{x}</li>)}</ol>
-      <footer>Zero-Proof Mixology Lab · mixmydrink.netlify.app</footer>
+      <ol>{v.steps.map((x, i) => <li key={i}>{x}</li>)}</ol>
+      <footer>{v.footer}</footer>
     </article>
   );
 }
 
 /** Preview of one or more spec cards; `url` reopens them in another browser. Printing (or "Save as PDF") prints only the cards. */
 export default function SpecCards({ lab, drinks, url, close }: { lab: Lab; drinks: SpecDrink[]; url: string; close: () => void }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [stuck, setStuck] = useState(false);
-  const cards = drinks.map(s => <SpecCard key={s.drink.id} lab={lab} s={s} />);
+  const [note, setNote] = useState<{ id: string; text: string } | null>(null);
+  const many = drinks.length > 1;
+  const views = drinks.map(s => ({ id: s.drink.id, file: s.drink.name, v: specView(lab, lang, s) }));
+  const cards = views.map(x => <SpecCard key={x.id} id={x.id} v={x.v} />);
+  const save = async (x: (typeof views)[number]) => {
+    if (IN_APP) { setStuck(true); return; }
+    try { saveFile(await toFile(await specCard(x.v), x.file + '-spec')); setNote({ id: x.id, text: 'Picture saved to your downloads.' }); } catch { setNote({ id: x.id, text: 'Could not make the picture. Please try again.' }); }
+  };
+  const said = (id: string) => note?.id === id && <p className="muted tiny" role="status">{note.text}</p>;
   return (
     <>
-      <Modal title={drinks.length > 1 ? `${t('Spec card')} (${drinks.length})` : t('Spec card')} close={close} className="spec-modal">
-        <div className="modal-actions"><button className="btn" onClick={() => (IN_APP ? setStuck(true) : window.print())}>🖨 {t('Print')} / PDF</button><span className="muted tiny">Ratio counts the smallest pour as 1 part. Temperatures are a serving guide.</span></div>
+      <Modal title={many ? `${t('Spec card')} (${drinks.length})` : t('Spec card')} close={close} className="spec-modal">
+        <div className="modal-actions"><button className="btn" onClick={() => (IN_APP ? setStuck(true) : window.print())}>🖨 {t('Print')} / PDF</button>{!many && <button className="btn" onClick={() => void save(views[0])}>↓ Download PNG</button>}<span className="muted tiny">Ratio counts the smallest pour as 1 part. Temperatures are a serving guide.</span></div>
         {stuck && <OpenInBrowser url={url} />}
-        <div className="spec-list">{cards}</div>
+        {!many && said(views[0].id)}
+        <div className="spec-list">{many ? views.map((x, i) => <div key={x.id}>{cards[i]}<button className="btn small ghost" onClick={() => void save(x)}>↓ Download PNG</button>{said(x.id)}</div>) : cards}</div>
       </Modal>
       {createPortal(<div className="print-root" aria-hidden>{cards}</div>, document.body)}
     </>
