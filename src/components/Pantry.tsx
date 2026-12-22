@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Lab, Ingredient } from '../lib/data';
+import Section from './Section';
 import { ingredientMatches, shortEn, useLang } from '../lib/i18n';
 
 const GROUPS: { key: Ingredient['category']; title: string; blurb: string; top: string[] }[] = [
@@ -38,21 +39,22 @@ export default function Pantry({ lab, pantry, toggle, suggested, clear }: Props)
         {pantry.length > 0 && <button className="link" onClick={clear}>{t('Clear all')} ({pantry.length})</button>}
       </div>
       <input className="search" type="search" placeholder={`${t('Search ingredients')} (${lab.ingredients.length})`} value={q} onChange={e => setQ(e.target.value)} aria-label="Search ingredients" />
-      {query ? (
+      {query && (
         <div className="chips">{lab.ingredients.filter(i => ingredientMatches(i, query)).map(chip)}
           {!lab.ingredients.some(i => ingredientMatches(i, query)) && <p className="muted">Nothing matches "{q}".</p>}</div>
-      ) : GROUPS.map(g => {
+      )}
+      {/* hidden rather than removed while searching, so opened sections stay open */}
+      <div className="folds" hidden={!!query}>{GROUPS.map(g => {
         const all = byCat[g.key] || [], topSet = new Set(g.top);
         const shown = open[g.key] ? all : g.top.map(id => lab.ingById[id]).filter(Boolean);
         const rest = all.filter(i => !topSet.has(i.id)).length;
         return (
-          <div className="group" key={g.key}>
-            <h3>{t(g.title)} <small>{t(g.blurb)}</small></h3>
+          <Section key={g.key} title={t(g.title)} note={t(g.blurb)} picked={all.filter(i => sel.has(i.id)).length} open={g.key === 'base'}>
             <div className="chips">{shown.map(chip)}</div>
             {rest > 0 && <button className="link more" onClick={() => setOpen(o => ({ ...o, [g.key]: !o[g.key] }))}>{open[g.key] ? t('Show fewer') : `+${rest} ${t('more')}`}</button>}
-          </div>
+          </Section>
         );
-      })}
+      })}</div>
     </section>
   );
 }

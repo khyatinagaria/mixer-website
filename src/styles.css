@@ -203,7 +203,6 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 .slide input { width: 100%; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); } .slide b { font-size: 0.8rem; text-align: right; }
 .slide.off input { opacity: 0.45; } .slide.off b { color: var(--quiet); font-weight: 500; }
 .help { margin-top: 6px; }
-.more-filters { margin-top: 14px; } .more-filters summary { cursor: pointer; font-weight: 700; font-size: 0.88rem; color: var(--accent); }
 
 /* ---- pantry matches ---- */
 .match-tabs { display: flex; gap: 6px; margin: 14px 0 8px; border-bottom: 2px solid var(--line); overflow-x: auto; }
@@ -271,3 +270,22 @@ h3 small.muted { text-transform: none; letter-spacing: 0; font-weight: 400; marg
 .real-look { margin: 0; padding: 18px 14px 12px; border-radius: 16px; background: radial-gradient(circle at 50% 40%, #fffaf0, #e9dac2); display: grid; justify-items: center; gap: 10px; }
 .real-look img { height: 260px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(43, 26, 18, 0.28)); }
 .real-look figcaption { font: 700 0.95rem var(--serif); color: #2b1a12; }
+
+/* ---- foldable sections in the left column ---- */
+.folds { display: grid; gap: 6px; margin-top: 10px; } .folds[hidden] { display: none; } .search + .chips { margin-top: 10px; }
+.fold summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border-radius: 10px; background: var(--bg2); cursor: pointer; list-style: none; }
+:root[data-theme='night'] .fold summary { background: #40291b; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 3px 0 auto; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.fold summary:hover { box-shadow: inset 0 0 0 1.5px var(--accent); } .fold summary:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+.fold summary h3 { flex: none; margin: 0; font: 700 1rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.fold summary small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.78rem; color: var(--quiet); }
+.fold .picked { min-width: 0; margin-left: auto; padding: 1px 9px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 0.76rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fold .picked { flex: 0 1 auto; } .fold summary:has(.picked)::after { margin-left: 2px; }
+.fold-body { padding: 8px 2px 6px; }
+.col-left .chips, .col-left .pills { gap: 6px; }
+.col-left .chip { gap: 6px; padding: 4px 10px; min-height: 34px; font-size: 0.85rem; } .col-left .pill { padding: 4px 11px; min-height: 34px; }
+.col-left .slide { padding: 1px 0; } .col-left .slide.wide { margin-top: 6px; } .col-left .toggle { margin-top: 10px; }
+.hotcold { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .col-left .hotcold .pill { min-height: 42px; font-size: 0.95rem; font-weight: 700; }
+@media (pointer: coarse) { .fold summary { min-height: 44px; } .col-left .chip, .col-left .pill { min-height: 38px; } }
