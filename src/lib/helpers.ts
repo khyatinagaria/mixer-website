@@ -11,15 +11,6 @@ export const LABELS: Record<string, string> = {
 };
 export const label = (k: string) => LABELS[k] || k;
 
-/** Indian seasons by month: Mar-May summer, Jun-Sep monsoon, Oct-Nov autumn, Dec-Feb winter. */
-export function indianSeason(d = new Date()): string {
-  const m = d.getMonth() + 1;
-  if (m >= 3 && m <= 5) return 'summer';
-  if (m >= 6 && m <= 9) return 'monsoon';
-  if (m >= 10 && m <= 11) return 'autumn';
-  return 'winter';
-}
-
 const SPOONS: [number, string][] = [[240, 'cup'], [15, 'tbsp'], [5, 'tsp']];
 const FRAC: Record<string, string> = { '0.25': '¼', '0.5': '½', '0.75': '¾', '0.33': '⅓', '0.67': '⅔' };
 function frac(n: number): string {

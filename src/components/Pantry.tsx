@@ -11,6 +11,9 @@ const GROUPS: { key: Ingredient['category']; title: string; blurb: string; top: 
   { key: 'accent', title: 'Accents', blurb: 'herbs, spices, fruit', top: ['mint', 'tulsi', 'ginger', 'cardamom', 'black_salt', 'cumin', 'cinnamon', 'saffron', 'turmeric', 'basil', 'coriander', 'fennel', 'cucumber', 'black_pepper', 'banana', 'watermelon', 'nuts', 'clove'] },
 ];
 
+/** Phones open the pantry on its own, so the first group can start open; the sidebar shows every heading at once instead. */
+const PHONE = window.matchMedia('(max-width: 899px)').matches;
+
 type Props = { lab: Lab; pantry: string[]; toggle: (id: string) => void; suggested: string[]; clear: () => void };
 
 export default function Pantry({ lab, pantry, toggle, suggested, clear }: Props) {
@@ -33,7 +36,7 @@ export default function Pantry({ lab, pantry, toggle, suggested, clear }: Props)
   );
 
   return (
-    <section className="panel" aria-label="Smart pantry">
+    <section className="panel pantry" aria-label="Smart pantry">
       <div className="panel-head">
         <h2>{t('Your pantry')}</h2>
         {pantry.length > 0 && <button className="link" onClick={clear}>{t('Clear all')} ({pantry.length})</button>}
@@ -49,7 +52,7 @@ export default function Pantry({ lab, pantry, toggle, suggested, clear }: Props)
         const shown = open[g.key] ? all : g.top.map(id => lab.ingById[id]).filter(Boolean);
         const rest = all.filter(i => !topSet.has(i.id)).length;
         return (
-          <Section key={g.key} title={t(g.title)} note={t(g.blurb)} picked={all.filter(i => sel.has(i.id)).length} open={g.key === 'base'}>
+          <Section key={g.key} title={t(g.title)} note={t(g.blurb)} picked={all.filter(i => sel.has(i.id)).length} open={PHONE && g.key === 'base'}>
             <div className="chips">{shown.map(chip)}</div>
             {rest > 0 && <button className="link more" onClick={() => setOpen(o => ({ ...o, [g.key]: !o[g.key] }))}>{open[g.key] ? t('Show fewer') : `+${rest} ${t('more')}`}</button>}
           </Section>

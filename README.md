@@ -19,6 +19,7 @@ npm run build    # type-check + production build into dist/
 - `src/components/PourGlass.tsx` wraps the player with a caption, play/pause, speed and a scrubber with step ticks. The live pantry glass uses the same player at 2.4x.
 - `src/components/Stage.tsx` is the live glass and the Pour Guide (ml or cups and spoons, generated pour order, recipe method, flavor radar, swaps, PNG share card). Deep link to a drink with `#drink=<id>`.
 - `src/components/Section.tsx` is the foldable heading used for every ingredient group (`Pantry.tsx`) and filter (`Filters.tsx`). A closed section shows what is picked inside it.
+- `src/components/Sheet.tsx` holds the pantry and filters: a sticky sidebar from 900 px up, and a panel that slides up from the bottom on phones, opened from the quick filter bar.
 
 ### Finding a drink
 

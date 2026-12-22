@@ -1,5 +1,6 @@
 import { TASTES } from '../lib/facts';
 import { useLang } from '../lib/i18n';
+import Section from './Section';
 
 type Props = { taste: (number | null)[]; set: (t: (number | null)[]) => void };
 const WORD = ['None', 'A little', 'Medium', 'A lot'];
@@ -7,11 +8,10 @@ const word = (v: number) => WORD[v < 0.1 ? 0 : v < 0.45 ? 1 : v < 0.75 ? 2 : 3];
 
 export default function TasteSliders({ taste, set }: Props) {
   const { t } = useLang();
-  const on = taste.some(v => v != null);
+  const on = taste.filter(v => v != null).length;
   return (
-    <section className="panel" aria-label="Taste sliders">
-      <div className="panel-head"><h2>{t('Taste sliders')}</h2>{on && <button className="link" onClick={() => set(TASTES.map(() => null))}>{t('Reset')}</button>}</div>
-      <p className="muted tiny">{t('Move a slider to rank drinks by taste.')}</p>
+    <Section title={t('Taste sliders')} picked={on}>
+      <p className="muted tiny">{t('Move a slider to rank drinks by taste.')} {on > 0 && <button className="link" onClick={() => set(TASTES.map(() => null))}>{t('Reset')}</button>}</p>
       {TASTES.map((name, i) => {
         const v = taste[i];
         return (
@@ -24,6 +24,6 @@ export default function TasteSliders({ taste, set }: Props) {
           </label>
         );
       })}
-    </section>
+    </Section>
   );
 }
