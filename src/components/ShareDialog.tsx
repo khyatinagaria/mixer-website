@@ -19,7 +19,7 @@ export default function ShareDialog({ name, link, photo, recipe, night, close }:
   useEffect(() => {
     let live = true, url = ''; setImg(null);
     (async () => {
-      const c = format === 'recipe' ? recipeCard(recipe, night) : await photoCard(photo, format);
+      const c = format === 'recipe' ? await recipeCard(recipe, night) : await photoCard(photo, format);
       const file = await toFile(c, `${recipe.name}-${format}`);
       if (live) { url = URL.createObjectURL(file); setImg({ file, url }); }
     })().catch(() => live && setNote('Could not draw the card. Try another format.'));

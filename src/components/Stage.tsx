@@ -55,7 +55,7 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
 
   const link = `${location.origin}${location.pathname}#drink=${d.id}`;
   const lines = now.ingredients.map(i => `${formatAmount(i, units)}  ${nm(i.id)}`);
-  const tint = LIQUID[d.id];
+  const tint = LIQUID[d.id], photo = PHOTO_SET.has(d.id) ? `/photos/${d.id}.webp` : `/art/${d.id}.svg`;
   return (
     <section className="stage guide" aria-label="Pour guide">
       <div className="guide-top"><button className="link" onClick={close}>← {t('Back to drinks')}</button>
@@ -64,6 +64,7 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
         <PourGlass seq={seq} art={finalArt(d.id)} finalColor={tint} replayKey={d.id + swapped.join()} glass={d.glass} temp={d.temp} carbonated={d.carbonated} garnish={d.garnish} ingredientIds={now.ingredients.map(i => i.id)} />
       </div>
       <div className="stage-body">
+        {PHOTO_SET.has(d.id) && <figure className="real-look"><img src={photo} alt={`Photo of ${d.name}`} /><figcaption>{t('How your drink will look')}</figcaption></figure>}
         <p className="kicker">{t(d.section_label)}{regions.map(r => ' · ' + (lang === 'hi' ? r.hi : r.en)).join('')}</p>
         <h2 className="drink-name">{name}</h2>
         {name !== d.name && <p className="muted">{d.name}</p>}
@@ -100,8 +101,8 @@ export default function Stage({ lab, drink: d, pantry, diet, units, setUnits, cl
       </div>
       {dialog === 'spec' && <SpecCards lab={lab} drinks={[{ drink: d, ingredients: now.ingredients, steps: now.steps }]} close={() => setDialog(null)} />}
       {dialog === 'share' && <ShareDialog name={name} link={link} night={night} close={() => setDialog(null)}
-        photo={{ name, kicker: t(d.section_label), photo: PHOTO_SET.has(d.id) ? `/photos/${d.id}.webp` : `/art/${d.id}.svg`, colors: tint ? [String(tint[0]), String(tint[2])] : [d.color_hex, d.layers[0]?.color_hex || d.color_hex], lines, more: d.fx.needs.length, badges: badges.map(t), heading: t('Ingredients'), url: location.host }}
-        recipe={{ name: d.name, section: d.section_label, color_hex: d.color_hex, layers: d.layers, lines, steps: now.steps, glass: d.glass, flavor: d.flavor_vector }} />}
+        photo={{ name, kicker: t(d.section_label), photo, colors: tint ? [String(tint[0]), String(tint[2])] : [d.color_hex, d.layers[0]?.color_hex || d.color_hex], lines, more: d.fx.needs.length, badges: badges.map(t), heading: t('Ingredients'), url: location.host }}
+        recipe={{ name: d.name, section: d.section_label, color_hex: d.color_hex, photo, lines, steps: now.steps, flavor: d.flavor_vector }} />}
     </section>
   );
 }
